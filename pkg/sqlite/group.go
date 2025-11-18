@@ -684,6 +684,48 @@ func (qb *GroupStore) GetAliases(ctx context.Context, groupID int) ([]string, er
 	return groupsAliasesTableMgr.get(ctx, groupID)
 }
 
+// GetAliasesBatch returns aliases for multiple groups in a single query
+func (qb *GroupStore) GetAliasesBatch(ctx context.Context, ids []int) (map[int][]string, error) {
+	ret := make(map[int][]string)
+
+	for _, id := range ids {
+		ret[id] = []string{}
+	}
+
+	if len(ids) == 0 {
+		return ret, nil
+	}
+
+	table := groupsAliasesTable
+
+	q := dialect.From(table).Select(
+		table+".group_id",
+		table+".alias",
+	).Where(
+		goqu.Ex{
+			"group_id": ids,
+		},
+	)
+
+	const single = false
+	err := queryFunc(ctx, q, single, func(rows *sqlx.Rows) error {
+		var groupID int
+		var alias string
+		if err := rows.Scan(&groupID, &alias); err != nil {
+			return err
+		}
+
+		ret[groupID] = append(ret[groupID], alias)
+		return nil
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return ret, nil
+}
+
 // FindSubGroupIDs returns a list of group IDs where a group in the ids list is a sub-group of the parent group
 func (qb *GroupStore) FindSubGroupIDs(ctx context.Context, containingID int, ids []int) ([]int, error) {
 	/*

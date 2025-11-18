@@ -29,7 +29,6 @@ CREATE TABLE `groups_new` (
   `duration` integer,
   `date` date,
   `rating` tinyint,
-  `studio_id` integer REFERENCES `studios`(`id`) ON DELETE SET NULL,
   `director` varchar(255),
   `description` text,
   `created_at` datetime not null,
@@ -38,7 +37,7 @@ CREATE TABLE `groups_new` (
   `back_image_blob` varchar(255) REFERENCES `blobs`(`checksum`)
 );
 
--- Copy data from old table to new table (excluding aliases)
+-- Copy data from old table to new table (excluding aliases and studio_id)
 INSERT INTO `groups_new`
   (
     `id`,
@@ -46,7 +45,6 @@ INSERT INTO `groups_new`
     `duration`,
     `date`,
     `rating`,
-    `studio_id`,
     `director`,
     `description`,
     `created_at`,
@@ -54,13 +52,12 @@ INSERT INTO `groups_new`
     `front_image_blob`,
     `back_image_blob`
   )
-  SELECT 
+  SELECT
     `id`,
     `name`,
     `duration`,
     `date`,
     `rating`,
-    `studio_id`,
     `director`,
     `description`,
     `created_at`,
@@ -75,6 +72,5 @@ ALTER TABLE `groups_new` rename to `groups`;
 
 -- Recreate indexes
 CREATE INDEX `index_groups_on_name` ON `groups`(`name`);
-CREATE INDEX `index_groups_on_studio_id` on `groups` (`studio_id`);
 
 PRAGMA foreign_keys=ON; 
