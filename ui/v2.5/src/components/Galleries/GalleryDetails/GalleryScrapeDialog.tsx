@@ -17,10 +17,7 @@ import {
 } from "src/components/Shared/ScrapeDialog/ScrapedObjectsRow";
 import { sortStoredIdObjects } from "src/utils/data";
 import { Performer } from "src/components/Performers/PerformerSelect";
-import {
-  useCreateScrapedPerformer,
-  useCreateScrapedStudios,
-} from "src/components/Shared/ScrapeDialog/createObjects";
+import { useCreateScrapedPerformer } from "src/components/Shared/ScrapeDialog/createObjects";
 import { uniq } from "lodash-es";
 import { Tag } from "src/components/Tags/TagSelect";
 import { Studio } from "src/components/Studios/StudioSelect";
