@@ -35,10 +35,12 @@ const (
 )
 
 type groupRow struct {
-	ID       int         `db:"id" goqu:"skipinsert"`
-	Name     zero.String `db:"name"`
-	Duration null.Int    `db:"duration"`
-	Date     NullDate    `db:"date"`
+	ID            int         `db:"id" goqu:"skipinsert"`
+	Name          zero.String `db:"name"`
+	Aliases       zero.String `db:"aliases" goqu:"skipinsert"`
+	Duration      null.Int    `db:"duration"`
+	Date          NullDate    `db:"date"`
+	DatePrecision null.Int    `db:"date_precision"`
 	// expressed as 1-100
 	Rating      null.Int    `db:"rating"`
 	Director    zero.String `db:"director"`
@@ -56,6 +58,7 @@ func (r *groupRow) fromGroup(o models.Group) {
 	r.Name = zero.StringFrom(o.Name)
 	r.Duration = intFromPtr(o.Duration)
 	r.Date = NullDateFromDatePtr(o.Date)
+	r.DatePrecision = datePrecisionFromDatePtr(o.Date)
 	r.Rating = intFromPtr(o.Rating)
 	r.Director = zero.StringFrom(o.Director)
 	r.Description = zero.StringFrom(o.Synopsis)
@@ -68,7 +71,7 @@ func (r *groupRow) resolve() *models.Group {
 		ID:        r.ID,
 		Name:      r.Name.String,
 		Duration:  nullIntPtr(r.Duration),
-		Date:      r.Date.DatePtr(),
+		Date:      r.Date.DatePtr(r.DatePrecision),
 		Rating:    nullIntPtr(r.Rating),
 		Director:  r.Director.String,
 		Synopsis:  r.Description.String,
@@ -86,7 +89,7 @@ type groupRowRecord struct {
 func (r *groupRowRecord) fromPartial(o models.GroupPartial) {
 	r.setNullString("name", o.Name)
 	r.setNullInt("duration", o.Duration)
-	r.setNullDate("date", o.Date)
+	r.setNullDate("date", "date_precision", o.Date)
 	r.setNullInt("rating", o.Rating)
 	r.setNullString("director", o.Director)
 	r.setNullString("description", o.Synopsis)
