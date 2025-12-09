@@ -99,7 +99,10 @@ export const GroupScrapeDialog: React.FC<IGroupScrapeDialogProps> = ({
     new ScrapeResult<string>(group.back_image, scraped.back_image)
   );
 
-  const { tags, scrapedTagsRow } = useScrapedTags(groupTags, scraped.tags);
+  const { tags, scrapedTagsRow, linkDialog } = useScrapedTags(
+    groupTags,
+    scraped.tags
+  );
 
   const allFields = [
     name,
@@ -209,6 +212,10 @@ export const GroupScrapeDialog: React.FC<IGroupScrapeDialogProps> = ({
         />
       </>
     );
+  }
+
+  if (linkDialog) {
+    return linkDialog;
   }
 
   return (

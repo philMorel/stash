@@ -13,12 +13,13 @@ import { uniq } from "lodash-es";
 import { CollapseButton } from "../CollapseButton";
 import { Badge, Button } from "react-bootstrap";
 import { Icon } from "../Icon";
-import { faPlus } from "@fortawesome/free-solid-svg-icons";
+import { faLink, faPlus } from "@fortawesome/free-solid-svg-icons";
 import { useIntl } from "react-intl";
 
 interface INewScrapedObjects<T> {
   newValues: T[];
   onCreateNew: (value: T) => void;
+  onLinkExisting?: (value: T) => void;
   getName: (value: T) => string;
 }
 
@@ -42,6 +43,17 @@ export const NewScrapedObjects = <T,>(props: INewScrapedObjects<T>) => {
           <Button className="minimal ml-2">
             <Icon className="fa-fw" icon={faPlus} />
           </Button>
+          {props.onLinkExisting ? (
+            <Button
+              className="minimal"
+              onClick={(e) => {
+                props.onLinkExisting?.(t);
+                e.stopPropagation();
+              }}
+            >
+              <Icon className="fa-fw" icon={faLink} />
+            </Button>
+          ) : null}
         </Badge>
       ))}
     </>
@@ -75,6 +87,7 @@ interface IScrapedObjectsRow<T> {
   onChange: (value: ScrapeResult<T[]>) => void;
   newObjects?: T[];
   onCreateNew?: (value: T) => void;
+  onLinkExisting?: (value: T) => void;
   renderObjects: (
     result: ScrapeResult<T[]>,
     isNew?: boolean,
@@ -95,6 +108,7 @@ interface IScrapedStudioRow {
   onChange: (value: ObjectScrapeResult<GQL.ScrapedStudio>) => void;
   newStudio?: GQL.ScrapedStudio;
   onCreateNew?: (value: GQL.ScrapedStudio) => void;
+  onLinkExisting?: (value: GQL.ScrapedStudio) => void;
 }
 
 // Define ScrapedObjectsRow first since it's used by other components
@@ -106,27 +120,31 @@ export const ScrapedObjectsRow = <T,>(props: IScrapedObjectsRow<T>) => {
     onChange,
     newObjects,
     onCreateNew,
+    onLinkExisting,
     renderObjects,
     getName,
   } = props;
 
   return (
-    <ScrapeDialogRow
+    <ScrapeDialogRow<T[]>
       title={title}
       field={field}
       result={result}
-      renderOriginalField={() => renderObjects(result)}
-      renderNewField={() =>
-        renderObjects(result, true, (value) =>
-          onChange(result.cloneWithValue(value))
-        )
-      }
+      originalField={renderObjects(result)}
+      newField={renderObjects(result, true, (value) =>
+        onChange(result.cloneWithValue(value))
+      )}
       onChange={onChange}
-      newValues={newObjects}
-      onCreateNew={(i) => {
-        if (onCreateNew) onCreateNew(newObjects![i]);
-      }}
-      getName={getName}
+      newValues={
+        newObjects && newObjects.length > 0 ? (
+          <NewScrapedObjects
+            newValues={newObjects}
+            onCreateNew={onCreateNew || (() => {})}
+            onLinkExisting={onLinkExisting}
+            getName={getName}
+          />
+        ) : undefined
+      }
     />
   );
 };
@@ -139,6 +157,7 @@ export const ScrapedStudioRow: React.FC<IScrapedStudioRow> = ({
   onChange,
   newStudio,
   onCreateNew,
+  onLinkExisting,
 }) => {
   function renderScrapedStudio(
     scrapeResult: ObjectScrapeResult<GQL.ScrapedStudio>,
@@ -196,6 +215,7 @@ export const ScrapedStudioRow: React.FC<IScrapedStudioRow> = ({
             newValues={[newStudio]}
             onCreateNew={onCreateNew}
             getName={getObjectName}
+            onLinkExisting={onLinkExisting}
           />
         ) : undefined
       }
@@ -204,8 +224,10 @@ export const ScrapedStudioRow: React.FC<IScrapedStudioRow> = ({
 };
 
 export const ScrapedStudiosRow: React.FC<
-  IScrapedObjectRowImpl<GQL.ScrapedStudio>
-> = ({ title, field, result, onChange, newObjects, onCreateNew }) => {
+  IScrapedObjectRowImpl<GQL.ScrapedStudio> & {
+    onLinkExisting?: (value: GQL.ScrapedStudio) => void;
+  }
+> = ({ title, field, result, onChange, newObjects, onCreateNew, onLinkExisting }) => {
   const studiosCopy = useMemo(() => {
     return (
       newObjects?.map((p) => {
@@ -241,8 +263,16 @@ export const ScrapedStudiosRow: React.FC<
         isDisabled={!isNew}
         onSelect={(items) => {
           if (onChangeFn) {
-            // map the id back to stored_id
-            onChangeFn(items.map((p) => ({ ...p, stored_id: p.id })));
+            // map the id back to stored_id and convert aliases array back to comma-separated string
+            onChangeFn(
+              items.map((p) => ({
+                ...p,
+                stored_id: p.id,
+                aliases: Array.isArray(p.aliases)
+                  ? p.aliases.join(", ")
+                  : p.aliases ?? undefined,
+              }))
+            );
           }
         }}
         values={selectValue}
@@ -259,6 +289,7 @@ export const ScrapedStudiosRow: React.FC<
       onChange={onChange}
       newObjects={studiosCopy}
       onCreateNew={onCreateNew}
+      onLinkExisting={onLinkExisting}
       getName={(value) => value.name ?? ""}
     />
   );
@@ -274,6 +305,7 @@ export const ScrapedPerformersRow: React.FC<
   newObjects,
   onCreateNew,
   ageFromDate,
+  onLinkExisting,
 }) => {
   const performersCopy = useMemo(() => {
     return (
@@ -330,13 +362,22 @@ export const ScrapedPerformersRow: React.FC<
       newObjects={performersCopy}
       onCreateNew={onCreateNew}
       getName={(value) => value.name ?? ""}
+      onLinkExisting={onLinkExisting}
     />
   );
 };
 
 export const ScrapedGroupsRow: React.FC<
   IScrapedObjectRowImpl<GQL.ScrapedGroup>
-> = ({ title, field, result, onChange, newObjects, onCreateNew }) => {
+> = ({
+  title,
+  field,
+  result,
+  onChange,
+  newObjects,
+  onCreateNew,
+  onLinkExisting,
+}) => {
   const groupsCopy = useMemo(() => {
     return (
       newObjects?.map((p) => {
@@ -405,13 +446,22 @@ export const ScrapedGroupsRow: React.FC<
       newObjects={groupsCopy}
       onCreateNew={onCreateNew}
       getName={(value) => value.name ?? ""}
+      onLinkExisting={onLinkExisting}
     />
   );
 };
 
 export const ScrapedTagsRow: React.FC<
   IScrapedObjectRowImpl<GQL.ScrapedTag>
-> = ({ title, field, result, onChange, newObjects, onCreateNew }) => {
+> = ({
+  title,
+  field,
+  result,
+  onChange,
+  newObjects,
+  onCreateNew,
+  onLinkExisting,
+}) => {
   function renderScrapedTags(
     scrapeResult: ScrapeResult<GQL.ScrapedTag[]>,
     isNew?: boolean,
@@ -451,6 +501,7 @@ export const ScrapedTagsRow: React.FC<
       onChange={onChange}
       newObjects={newObjects}
       onCreateNew={onCreateNew}
+      onLinkExisting={onLinkExisting}
       getName={getObjectName}
     />
   );
