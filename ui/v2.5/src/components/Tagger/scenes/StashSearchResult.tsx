@@ -297,7 +297,9 @@ const StashSearchResult: React.FC<IStashSearchResultProps> = ({
   const [performerIDs, setPerformerIDs, setInitialPerformerIDs] =
     useInitialState<(string | undefined)[]>(getInitialPerformers());
 
-  const [studioIDs, setStudioIDs] = useState<string[]>(getInitialStudios());
+  const [studioIDs, setStudioIDs, setInitialStudioIDs] = useInitialState<
+    string[]
+  >(getInitialStudios());
 
   useEffect(() => {
     setInitialTagIDs(getInitialTags());
@@ -308,8 +310,8 @@ const StashSearchResult: React.FC<IStashSearchResultProps> = ({
   }, [getInitialPerformers, setInitialPerformerIDs]);
 
   useEffect(() => {
-    setStudioIDs(getInitialStudios());
-  }, [getInitialStudios]);
+    setInitialStudioIDs(getInitialStudios());
+  }, [getInitialStudios, setInitialStudioIDs]);
 
   useEffect(() => {
     async function doResolveScene() {
