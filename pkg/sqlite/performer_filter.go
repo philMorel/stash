@@ -459,7 +459,7 @@ func (qb *performerFilterHandler) studiosCriterionHandler(studios *models.Hierar
 				return
 			}
 
-			if len(studios.Value) == 0 {
+			if len(studios.Value) == 0 && len(studios.Excludes) == 0 {
 				return
 			}
 
@@ -476,42 +476,84 @@ func (qb *performerFilterHandler) studiosCriterionHandler(studios *models.Hierar
 				return
 			}
 
-			const derivedPerformerStudioTable = "performer_studio"
-			valuesClause, err := getHierarchicalValues(ctx, studios.Value, studioTable, "", "parent_id", "child_id", studios.Depth)
-			if err != nil {
-				f.setError(err)
-				return
-			}
-			f.addWith("studio(root_id, item_id) AS (" + valuesClause + ")")
+			if len(studios.Value) > 0 {
+				const derivedPerformerStudioTable = "performer_studio"
+				valuesClause, err := getHierarchicalValues(ctx, studios.Value, studioTable, "", "parent_id", "child_id", studios.Depth)
+				if err != nil {
+					f.setError(err)
+					return
+				}
+				f.addWith("studio(root_id, item_id) AS (" + valuesClause + ")")
 
-			var unions []string
-			for _, c := range formatMaps {
-				switch c["primaryTable"] {
-				case sceneTable:
-					// For scenes, use the studios_scenes join table
-					sceneTemplStr := `SELECT performer_id FROM performers_scenes
+				var unions []string
+				for _, c := range formatMaps {
+					switch c["primaryTable"] {
+					case sceneTable:
+						// For scenes, use the studios_scenes join table
+						sceneTemplStr := `SELECT performer_id FROM performers_scenes
 	INNER JOIN studios_scenes ON performers_scenes.scene_id = studios_scenes.scene_id
 	INNER JOIN studio ON studios_scenes.studio_id = studio.item_id`
-					unions = append(unions, sceneTemplStr)
-				case imageTable:
-					// For images, use the studios_images join table
-					imageTemplStr := `SELECT performer_id FROM performers_images
+						unions = append(unions, sceneTemplStr)
+					case imageTable:
+						// For images, use the studios_images join table
+						imageTemplStr := `SELECT performer_id FROM performers_images
 	INNER JOIN studios_images ON performers_images.image_id = studios_images.image_id
 	INNER JOIN studio ON studios_images.studio_id = studio.item_id`
-					unions = append(unions, imageTemplStr)
-				case galleryTable:
-					// For galleries, use the studios_galleries join table
-					galleryTemplStr := `SELECT performer_id FROM performers_galleries
+						unions = append(unions, imageTemplStr)
+					case galleryTable:
+						// For galleries, use the studios_galleries join table
+						galleryTemplStr := `SELECT performer_id FROM performers_galleries
 	INNER JOIN studios_galleries ON performers_galleries.gallery_id = studios_galleries.gallery_id
 	INNER JOIN studio ON studios_galleries.studio_id = studio.item_id`
-					unions = append(unions, galleryTemplStr)
+						unions = append(unions, galleryTemplStr)
+					}
 				}
+
+				f.addWith(fmt.Sprintf("%s AS (%s)", derivedPerformerStudioTable, strings.Join(unions, " UNION ")))
+
+				f.addLeftJoin(derivedPerformerStudioTable, "", fmt.Sprintf("performers.id = %s.performer_id", derivedPerformerStudioTable))
+				f.addWhere(fmt.Sprintf("%s.performer_id IS %s NULL", derivedPerformerStudioTable, clauseCondition))
 			}
 
-			f.addWith(fmt.Sprintf("%s AS (%s)", derivedPerformerStudioTable, strings.Join(unions, " UNION ")))
+			// #6412 - handle excludes as well
+			if len(studios.Excludes) > 0 {
+				excludeValuesClause, err := getHierarchicalValues(ctx, studios.Excludes, studioTable, "", "parent_id", "child_id", studios.Depth)
+				if err != nil {
+					f.setError(err)
+					return
+				}
+				f.addWith("exclude_studio(root_id, item_id) AS (" + excludeValuesClause + ")")
 
-			f.addLeftJoin(derivedPerformerStudioTable, "", fmt.Sprintf("performers.id = %s.performer_id", derivedPerformerStudioTable))
-			f.addWhere(fmt.Sprintf("%s.performer_id IS %s NULL", derivedPerformerStudioTable, clauseCondition))
+				var excludeUnions []string
+				for _, c := range formatMaps {
+					switch c["primaryTable"] {
+					case sceneTable:
+						// For scenes, use the studios_scenes join table
+						excludeSceneTemplStr := `SELECT performer_id FROM performers_scenes
+	INNER JOIN studios_scenes ON performers_scenes.scene_id = studios_scenes.scene_id
+	INNER JOIN exclude_studio ON studios_scenes.studio_id = exclude_studio.item_id`
+						excludeUnions = append(excludeUnions, excludeSceneTemplStr)
+					case imageTable:
+						// For images, use the studios_images join table
+						excludeImageTemplStr := `SELECT performer_id FROM performers_images
+	INNER JOIN studios_images ON performers_images.image_id = studios_images.image_id
+	INNER JOIN exclude_studio ON studios_images.studio_id = exclude_studio.item_id`
+						excludeUnions = append(excludeUnions, excludeImageTemplStr)
+					case galleryTable:
+						// For galleries, use the studios_galleries join table
+						excludeGalleryTemplStr := `SELECT performer_id FROM performers_galleries
+	INNER JOIN studios_galleries ON performers_galleries.gallery_id = studios_galleries.gallery_id
+	INNER JOIN exclude_studio ON studios_galleries.studio_id = exclude_studio.item_id`
+						excludeUnions = append(excludeUnions, excludeGalleryTemplStr)
+					}
+				}
+
+				const excludePerformerStudioTable = "performer_studio_exclude"
+				f.addWith(fmt.Sprintf("%s AS (%s)", excludePerformerStudioTable, strings.Join(excludeUnions, " UNION ")))
+
+				f.addLeftJoin(excludePerformerStudioTable, "", fmt.Sprintf("performers.id = %s.performer_id", excludePerformerStudioTable))
+				f.addWhere(fmt.Sprintf("%s.performer_id IS NULL", excludePerformerStudioTable))
+			}
 		}
 	}
 }
