@@ -104,6 +104,8 @@ export interface IUIConfig {
 
   taggerConfig?: ITaggerConfig;
 
+  title?: string;
+
   // if true display tags instead of filename when scene has no title
   displayTagsInsteadOfFilenameWhenNoTitle?: boolean;
 }
