@@ -52,7 +52,7 @@ fragment ListGroupData on Group {
   rating100
   director
 
-  studio {
+  studios {
     ...SlimStudioData
   }
 
