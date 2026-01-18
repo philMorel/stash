@@ -3,7 +3,6 @@ import {
   faVenus,
   faTransgenderAlt,
   faMars,
-  faNonBinary,
 } from "@fortawesome/free-solid-svg-icons";
 import * as GQL from "src/core/generated-graphql";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -21,7 +20,7 @@ function genderIcon(gender: GQL.GenderEnum) {
     case GQL.GenderEnum.Female:
       return faVenus;
     case GQL.GenderEnum.NonBinary:
-      return faNonBinary;
+      return faTransgenderAlt;
     default:
       return faTransgenderAlt;
   }
