@@ -83,14 +83,27 @@ func (qb *sceneFilterHandler) criterionHandler() criterionHandler {
 		criterionHandlerFunc(func(ctx context.Context, f *filterBuilder) {
 			if sceneFilter.Phash != nil {
 				// backwards compatibility
-				qb.phashDistanceCriterionHandler(&models.PhashDistanceCriterionInput{
-					Value:    sceneFilter.Phash.Value,
-					Modifier: sceneFilter.Phash.Modifier,
-				})(ctx, f)
+				h := phashDistanceCriterionHandler{
+					joinFn: func(f *filterBuilder) {
+						qb.addSceneFilesTable(f)
+						f.addLeftJoin(fingerprintTable, "fingerprints_phash", "scenes_files.file_id = fingerprints_phash.file_id AND fingerprints_phash.type = 'phash'")
+					},
+					criterion: &models.PhashDistanceCriterionInput{
+						Value:    sceneFilter.Phash.Value,
+						Modifier: sceneFilter.Phash.Modifier,
+					},
+				}
+				h.handle(ctx, f)
 			}
 		}),
 
-		qb.phashDistanceCriterionHandler(sceneFilter.PhashDistance),
+		&phashDistanceCriterionHandler{
+			joinFn: func(f *filterBuilder) {
+				qb.addSceneFilesTable(f)
+				f.addLeftJoin(fingerprintTable, "fingerprints_phash", "scenes_files.file_id = fingerprints_phash.file_id AND fingerprints_phash.type = 'phash'")
+			},
+			criterion: sceneFilter.PhashDistance,
+		},
 
 		intCriterionHandler(sceneFilter.Rating100, "scenes.rating", nil),
 		qb.oCountCriterionHandler(sceneFilter.OCounter),
