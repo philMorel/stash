@@ -133,7 +133,6 @@ func (s *Manager) Scan(ctx context.Context, input ScanMetadataInput) (int, error
 		scanner:       scanner,
 		input:         input,
 		subscriptions: s.scanSubs,
-		repository:    s.Repository,
 	}
 
 	return s.JobManager.Add(ctx, "Scanning...", &scanJob), nil
