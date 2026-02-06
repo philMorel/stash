@@ -1,7 +1,7 @@
 import React from "react";
 import * as GQL from "src/core/generated-graphql";
 import { useTagFilterHook } from "src/core/tags";
-import { PerformerList } from "src/components/Performers/PerformerList";
+import { FilteredPerformerList } from "src/components/Performers/PerformerList";
 import { FilteredSceneList } from "src/components/Scenes/SceneList";
 import { View } from "src/components/List/views";
 import { ListFilterModel } from "src/models/list-filter/filter";
@@ -64,7 +64,7 @@ export const TagPerformersPanel: React.FC<ITagPerformersPanel> = ({
   }
 
   return (
-    <PerformerList
+    <FilteredPerformerList
       filterHook={performerFilterHook}
       alterQuery={active}
       view={View.TagPerformers}
