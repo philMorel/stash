@@ -52,7 +52,8 @@ var (
 
 	tagsAliasesJoinTable  = goqu.T(tagAliasesTable)
 	tagRelationsJoinTable = goqu.T(tagRelationsTable)
-	tagsStashIDsJoinTable = goqu.T("tag_stash_ids")
+	tagsStashIDsJoinTable   = goqu.T("tag_stash_ids")
+	tagsCustomFieldsTable  = goqu.T("tag_custom_fields")
 
 	groupsAliasesJoinTable = goqu.T(groupsAliasesTable)
 )
