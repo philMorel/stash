@@ -119,6 +119,15 @@ func (qb *studioFilterHandler) criterionHandler() criterionHandler {
 			},
 		},
 
+		&relatedFilterHandler{
+			relatedIDCol:   "groups.id",
+			relatedRepo:    groupRepository.repository,
+			relatedHandler: &groupFilterHandler{studioFilter.GroupsFilter},
+			joinFn: func(f *filterBuilder) {
+				studioRepository.groups.innerJoin(f, "", "studios.id")
+			},
+		},
+
 		&customFieldsFilterHandler{
 			table: studiosCustomFieldsTable.GetTable(),
 			fkCol: studioIDColumn,
@@ -177,6 +186,17 @@ func (qb *studioFilterHandler) galleryCountCriterionHandler(galleryCount *models
 			f.addLeftJoin("studios_galleries", "", "studios_galleries.studio_id = studios.id")
 			f.addLeftJoin("galleries", "", "galleries.id = studios_galleries.gallery_id")
 			clause, args := getIntCriterionWhereClause("count(distinct galleries.id)", *galleryCount)
+
+			f.addHaving(clause, args...)
+		}
+	}
+}
+
+func (qb *studioFilterHandler) groupCountCriterionHandler(groupCount *models.IntCriterionInput) criterionHandlerFunc {
+	return func(ctx context.Context, f *filterBuilder) {
+		if groupCount != nil {
+			f.addLeftJoin("groups", "", "groups.studio_id = studios.id")
+			clause, args := getIntCriterionWhereClause("count(distinct groups.id)", *groupCount)
 
 			f.addHaving(clause, args...)
 		}
