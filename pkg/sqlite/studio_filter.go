@@ -192,17 +192,6 @@ func (qb *studioFilterHandler) galleryCountCriterionHandler(galleryCount *models
 	}
 }
 
-func (qb *studioFilterHandler) groupCountCriterionHandler(groupCount *models.IntCriterionInput) criterionHandlerFunc {
-	return func(ctx context.Context, f *filterBuilder) {
-		if groupCount != nil {
-			f.addLeftJoin("groups", "", "groups.studio_id = studios.id")
-			clause, args := getIntCriterionWhereClause("count(distinct groups.id)", *groupCount)
-
-			f.addHaving(clause, args...)
-		}
-	}
-}
-
 func (qb *studioFilterHandler) tagCountCriterionHandler(tagCount *models.IntCriterionInput) criterionHandlerFunc {
 	h := countCriterionHandlerBuilder{
 		primaryTable: studioTable,
