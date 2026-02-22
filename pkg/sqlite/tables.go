@@ -22,6 +22,7 @@ var (
 	galleriesScenesJoinTable     = goqu.T(galleriesScenesTable)
 	galleriesStudiosJoinTable    = goqu.T(galleriesStudiosTable)
 	galleriesURLsJoinTable       = goqu.T(galleriesURLsTable)
+	galleriesCustomFieldsTable   = goqu.T("gallery_custom_fields")
 
 	scenesFilesJoinTable      = goqu.T(scenesFilesTable)
 	scenesTagsJoinTable       = goqu.T(scenesTagsTable)
