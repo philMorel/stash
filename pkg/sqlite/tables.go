@@ -15,6 +15,7 @@ var (
 	imagesFilesJoinTable      = goqu.T(imagesFilesTable)
 	imagesStudiosJoinTable    = goqu.T(imagesStudiosTable)
 	imagesURLsJoinTable       = goqu.T(imagesURLsTable)
+	imagesCustomFieldsTable   = goqu.T("image_custom_fields")
 
 	galleriesFilesJoinTable      = goqu.T(galleriesFilesTable)
 	galleriesTagsJoinTable       = goqu.T(galleriesTagsTable)

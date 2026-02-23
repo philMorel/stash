@@ -30,6 +30,10 @@ var (
 	missingTagName  = "missingTagName"
 )
 
+var customFields = map[string]interface{}{
+	"foo": "bar",
+}
+
 var testCtx = context.Background()
 
 func TestImporterPreImport(t *testing.T) {
@@ -46,6 +50,7 @@ func TestImporterPreImportWithStudio(t *testing.T) {
 		StudioWriter: db.Studio,
 		Input: jsonschema.Image{
 			Studios: []string{existingStudioName},
+			CustomFields: customFields,
 		},
 	}
 
@@ -57,6 +62,7 @@ func TestImporterPreImportWithStudio(t *testing.T) {
 	err := i.PreImport(testCtx)
 	assert.Nil(t, err)
 	assert.Equal(t, []int{existingStudioID}, i.image.StudioIDs.List())
+	assert.Equal(t, customFields, i.customFields)
 
 	i.Input.Studios = []string{existingStudioErr}
 	err = i.PreImport(testCtx)
