@@ -51,6 +51,7 @@ var (
 	groupsTagsJoinTable     = goqu.T(groupsTagsTable)
 	groupsStudiosJoinTable  = goqu.T(groupsStudiosTable)
 	groupRelationsJoinTable = goqu.T(groupRelationsTable)
+	groupsCustomFieldsTable = goqu.T("group_custom_fields")
 
 	tagsAliasesJoinTable  = goqu.T(tagAliasesTable)
 	tagRelationsJoinTable = goqu.T(tagRelationsTable)

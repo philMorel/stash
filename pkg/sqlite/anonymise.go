@@ -963,6 +963,9 @@ func (db *Anonymiser) anonymiseGroups(ctx context.Context) error {
 	if err := db.anonymiseURLs(ctx, goqu.T(groupURLsTable), "group_id"); err != nil {
 		return err
 	}
+	if err := db.anonymiseCustomFields(ctx, goqu.T(groupsCustomFieldsTable.GetTable()), "group_id"); err != nil {
+		return err
+	}
 
 	logger.Infof("Anonymised %d groups", total)
 
