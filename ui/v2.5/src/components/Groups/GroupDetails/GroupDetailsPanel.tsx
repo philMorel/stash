@@ -4,6 +4,7 @@ import * as GQL from "src/core/generated-graphql";
 import TextUtils from "src/utils/text";
 import { DetailItem } from "src/components/Shared/DetailItem";
 import { DirectorLink } from "src/components/Shared/Link";
+import { CustomFields } from "src/components/Shared/CustomFields";
 import { GroupLink, TagLink, StudioLink } from "src/components/Shared/TagLink";
 
 interface IGroupDescription {
@@ -105,6 +106,7 @@ export const GroupDetailsPanel: React.FC<IGroupDetailsPanel> = ({
           fullWidth={fullWidth}
         />
       )}
+      <CustomFields values={group.custom_fields} />
     </div>
   );
 };
