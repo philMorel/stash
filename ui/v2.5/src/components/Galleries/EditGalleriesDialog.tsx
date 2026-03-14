@@ -1,92 +1,125 @@
-import React, { useEffect, useState } from "react";
-import { Form, Col, Row } from "react-bootstrap";
-import { FormattedMessage, useIntl } from "react-intl";
-import isEqual from "lodash-es/isEqual";
+import React, { useEffect, useMemo, useState } from "react";
+import { Form } from "react-bootstrap";
+import { useIntl } from "react-intl";
 import { useBulkGalleryUpdate } from "src/core/StashService";
 import * as GQL from "src/core/generated-graphql";
 import { ModalComponent } from "../Shared/Modal";
-import { useToast } from "src/hooks/Toast";
-import * as FormUtils from "src/utils/form";
 import { MultiSet } from "../Shared/MultiSet";
+import { useToast } from "src/hooks/Toast";
 import { RatingSystem } from "../Shared/Rating/RatingSystem";
 import {
-  getAggregateInputIDs,
   getAggregateInputValue,
   getAggregatePerformerIds,
-  getAggregateRating,
-  getAggregateStudioIds,
+  getAggregateStateObject,
   getAggregateTagIds,
+  getAggregateStudioIds,
+  getAggregateSceneIds,
 } from "src/utils/bulkUpdate";
 import { faPencilAlt } from "@fortawesome/free-solid-svg-icons";
+import { IndeterminateCheckbox } from "../Shared/IndeterminateCheckbox";
+import { BulkUpdateFormGroup, BulkUpdateTextInput } from "../Shared/BulkUpdate";
+import { BulkUpdateDateInput } from "../Shared/DateInput";
+import { getDateError } from "src/utils/yup";
 
 interface IListOperationProps {
   selected: GQL.SlimGalleryDataFragment[];
   onClose: (applied: boolean) => void;
 }
 
+const galleryFields = [
+  "code",
+  "rating100",
+  "details",
+  "organized",
+  "photographer",
+  "date",
+];
+
 export const EditGalleriesDialog: React.FC<IListOperationProps> = (
   props: IListOperationProps
 ) => {
   const intl = useIntl();
   const Toast = useToast();
-  const [rating100, setRating] = useState<number>();
-  const [studioIds, setStudioIds] = useState<string[]>();
-  const [existingStudioIds, setExistingStudioIds] = useState<string[]>();
-  const [studioMode, setStudioMode] = React.useState<GQL.BulkUpdateIdMode>(
-    GQL.BulkUpdateIdMode.Add
-  );
-  const [performerMode, setPerformerMode] =
-    React.useState<GQL.BulkUpdateIdMode>(GQL.BulkUpdateIdMode.Add);
-  const [performerIds, setPerformerIds] = useState<string[]>();
-  const [existingPerformerIds, setExistingPerformerIds] = useState<string[]>();
-  const [tagMode, setTagMode] = React.useState<GQL.BulkUpdateIdMode>(
-    GQL.BulkUpdateIdMode.Add
-  );
-  const [tagIds, setTagIds] = useState<string[]>();
-  const [existingTagIds, setExistingTagIds] = useState<string[]>();
-  const [organized, setOrganized] = useState<boolean | undefined>();
+
+  const [updateInput, setUpdateInput] = useState<GQL.BulkGalleryUpdateInput>({
+    ids: props.selected.map((gallery) => {
+      return gallery.id;
+    }),
+  });
+
+  const [studioIds, setStudioIds] = useState<GQL.BulkUpdateIds>({
+    mode: GQL.BulkUpdateIdMode.Add,
+  });
+  const [performerIds, setPerformerIds] = useState<GQL.BulkUpdateIds>({
+    mode: GQL.BulkUpdateIdMode.Add,
+  });
+  const [tagIds, setTagIds] = useState<GQL.BulkUpdateIds>({
+    mode: GQL.BulkUpdateIdMode.Add,
+  });
+  const [sceneIds, setSceneIds] = useState<GQL.BulkUpdateIds>({
+    mode: GQL.BulkUpdateIdMode.Add,
+  });
+
+  const unsetDisabled = props.selected.length < 2;
+
+  const [dateError, setDateError] = useState<string | undefined>();
 
   const [updateGalleries] = useBulkGalleryUpdate();
 
   // Network state
   const [isUpdating, setIsUpdating] = useState(false);
 
-  const checkboxRef = React.createRef<HTMLInputElement>();
+  const aggregateState = useMemo(() => {
+    const updateState: Partial<GQL.BulkGalleryUpdateInput> = {};
+    const state = props.selected;
+    const updateStudioIds = getAggregateStudioIds(props.selected);
+    const updateTagIds = getAggregateTagIds(props.selected);
+    const updatePerformerIds = getAggregatePerformerIds(props.selected);
+    const updateSceneIds = getAggregateSceneIds(props.selected);
+    let first = true;
+
+    state.forEach((gallery: GQL.SlimGalleryDataFragment) => {
+      getAggregateStateObject(updateState, gallery, galleryFields, first);
+      first = false;
+    });
+
+    return {
+      state: updateState,
+      studioIds: updateStudioIds,
+      tagIds: updateTagIds,
+      performerIds: updatePerformerIds,
+      sceneIds: updateSceneIds,
+    };
+  }, [props.selected]);
+
+  // update initial state from aggregate
+  useEffect(() => {
+    setUpdateInput((current) => ({ ...current, ...aggregateState.state }));
+  }, [aggregateState]);
+
+  useEffect(() => {
+    setDateError(getDateError(updateInput.date ?? "", intl));
+  }, [updateInput.date, intl]);
+
+  function setUpdateField(input: Partial<GQL.BulkGalleryUpdateInput>) {
+    setUpdateInput((current) => ({ ...current, ...input }));
+  }
 
   function getGalleryInput(): GQL.BulkGalleryUpdateInput {
-    // need to determine what we are actually setting on each gallery
-    const aggregateRating = getAggregateRating(props.selected);
-    const aggregateStudioIds = getAggregateStudioIds(props.selected);
-    const aggregatePerformerIds = getAggregatePerformerIds(props.selected);
-    const aggregateTagIds = getAggregateTagIds(props.selected);
-
     const galleryInput: GQL.BulkGalleryUpdateInput = {
-      ids: props.selected.map((gallery) => {
-        return gallery.id;
-      }),
+      ...updateInput,
+      studio_ids: studioIds,
+      tag_ids: tagIds,
+      performer_ids: performerIds,
+      scene_ids: sceneIds,
     };
 
-    galleryInput.rating100 = getAggregateInputValue(rating100, aggregateRating);
-    galleryInput.studio_ids = getAggregateInputIDs(
-      studioMode,
-      studioIds,
-      aggregateStudioIds
+    // we don't have unset functionality for the rating star control
+    // so need to determine if we are setting a rating or not
+    galleryInput.rating100 = getAggregateInputValue(
+      updateInput.rating100,
+      aggregateState.state.rating100
     );
-
-    galleryInput.performer_ids = getAggregateInputIDs(
-      performerMode,
-      performerIds,
-      aggregatePerformerIds
-    );
-    galleryInput.tag_ids = getAggregateInputIDs(
-      tagMode,
-      tagIds,
-      aggregateTagIds
-    );
-
-    if (organized !== undefined) {
-      galleryInput.organized = organized;
-    }
 
     return galleryInput;
   }
@@ -94,11 +127,7 @@ export const EditGalleriesDialog: React.FC<IListOperationProps> = (
   async function onSave() {
     setIsUpdating(true);
     try {
-      await updateGalleries({
-        variables: {
-          input: getGalleryInput(),
-        },
-      });
+      await updateGalleries({ variables: { input: getGalleryInput() } });
       Toast.success(
         intl.formatMessage(
           { id: "toast.updated_entity" },
@@ -114,139 +143,13 @@ export const EditGalleriesDialog: React.FC<IListOperationProps> = (
     setIsUpdating(false);
   }
 
-  useEffect(() => {
-    const state = props.selected;
-    let updateRating: number | undefined;
-    let updateStudioIDs: string[] = [];
-    let updatePerformerIds: string[] = [];
-    let updateTagIds: string[] = [];
-    let updateOrganized: boolean | undefined;
-    let first = true;
-
-    state.forEach((gallery: GQL.SlimGalleryDataFragment) => {
-      const galleryRating = gallery.rating100;
-      const galleryStudioIDs = (gallery.studios ?? []).map((s) => s.id).sort();
-      const galleryPerformerIDs = (gallery.performers ?? [])
-        .map((p) => p.id)
-        .sort();
-      const galleryTagIDs = (gallery.tags ?? []).map((p) => p.id).sort();
-
-      if (first) {
-        updateRating = galleryRating ?? undefined;
-        updateStudioIDs = galleryStudioIDs;
-        updatePerformerIds = galleryPerformerIDs;
-        updateTagIds = galleryTagIDs;
-        updateOrganized = gallery.organized;
-        first = false;
-      } else {
-        if (galleryRating !== updateRating) {
-          updateRating = undefined;
-        }
-        if (!isEqual(galleryStudioIDs, updateStudioIDs)) {
-          updateStudioIDs = [];
-        }
-        if (!isEqual(galleryPerformerIDs, updatePerformerIds)) {
-          updatePerformerIds = [];
-        }
-        if (!isEqual(galleryTagIDs, updateTagIds)) {
-          updateTagIds = [];
-        }
-        if (gallery.organized !== updateOrganized) {
-          updateOrganized = undefined;
-        }
-      }
-    });
-
-    setRating(updateRating);
-    setExistingStudioIds(updateStudioIDs);
-    setExistingPerformerIds(updatePerformerIds);
-    setExistingTagIds(updateTagIds);
-
-    setOrganized(updateOrganized);
-  }, [props.selected]);
-
-  useEffect(() => {
-    if (checkboxRef.current) {
-      checkboxRef.current.indeterminate = organized === undefined;
-    }
-  }, [organized, checkboxRef]);
-
-  function renderMultiSelect(
-    type: "performers" | "tags" | "studios",
-    ids: string[] | undefined
-  ) {
-    let mode = GQL.BulkUpdateIdMode.Add;
-    let existingIds: string[] | undefined = [];
-    switch (type) {
-      case "performers":
-        mode = performerMode;
-        existingIds = existingPerformerIds;
-        break;
-      case "tags":
-        mode = tagMode;
-        existingIds = existingTagIds;
-        break;
-      case "studios":
-        mode = studioMode;
-        existingIds = existingStudioIds;
-        break;
-    }
-
-    return (
-      <MultiSet
-        type={type}
-        disabled={isUpdating}
-        onUpdate={(itemIDs) => {
-          switch (type) {
-            case "performers":
-              setPerformerIds(itemIDs);
-              break;
-            case "tags":
-              setTagIds(itemIDs);
-              break;
-            case "studios":
-              setStudioIds(itemIDs);
-              break;
-          }
-        }}
-        onSetMode={(newMode) => {
-          switch (type) {
-            case "performers":
-              setPerformerMode(newMode);
-              break;
-            case "tags":
-              setTagMode(newMode);
-              break;
-            case "studios":
-              setStudioMode(newMode);
-              break;
-          }
-        }}
-        existingIds={existingIds ?? []}
-        ids={ids ?? []}
-        mode={mode}
-        menuPortalTarget={document.body}
-      />
-    );
-  }
-
-  function cycleOrganized() {
-    if (organized) {
-      setOrganized(undefined);
-    } else if (organized === undefined) {
-      setOrganized(false);
-    } else {
-      setOrganized(true);
-    }
-  }
-
   function render() {
     return (
       <ModalComponent
         show
         icon={faPencilAlt}
         header={intl.formatMessage(
-          { id: "dialogs.edit_entity_title" },
+          { id: "dialogs.edit_entity_count_title" },
           {
             count: props?.selected?.length ?? 1,
             singularEntity: intl.formatMessage({ id: "gallery" }),
@@ -257,6 +160,7 @@ export const EditGalleriesDialog: React.FC<IListOperationProps> = (
           onClick: onSave,
           text: intl.formatMessage({ id: "actions.apply" }),
         }}
+        disabled={isUpdating || !!dateError}
         cancel={{
           onClick: () => props.onClose(false),
           text: intl.formatMessage({ id: "actions.cancel" }),
@@ -265,53 +169,129 @@ export const EditGalleriesDialog: React.FC<IListOperationProps> = (
         isRunning={isUpdating}
       >
         <Form>
-          <Form.Group controlId="rating" as={Row}>
-            {FormUtils.renderLabel({
-              title: intl.formatMessage({ id: "rating" }),
-            })}
-            <Col xs={9}>
-              <RatingSystem
-                value={rating100}
-                onSetRating={(value) => setRating(value ?? undefined)}
-                disabled={isUpdating}
-              />
-            </Col>
-          </Form.Group>
+          <BulkUpdateFormGroup name="rating">
+            <RatingSystem
+              value={updateInput.rating100}
+              onSetRating={(value) =>
+                setUpdateField({ rating100: value ?? undefined })
+              }
+              disabled={isUpdating}
+            />
+          </BulkUpdateFormGroup>
 
-          <Form.Group controlId="studios">
-            <Form.Label>
-              <FormattedMessage id="studios" />
-            </Form.Label>
-            {renderMultiSelect("studios", studioIds)}
-          </Form.Group>
+          <BulkUpdateFormGroup name="scene_code">
+            <BulkUpdateTextInput
+              value={updateInput.code}
+              valueChanged={(newValue) => setUpdateField({ code: newValue })}
+              unsetDisabled={unsetDisabled}
+            />
+          </BulkUpdateFormGroup>
+          <BulkUpdateFormGroup name="date">
+            <BulkUpdateDateInput
+              value={updateInput.date}
+              valueChanged={(newValue) => setUpdateField({ date: newValue })}
+              unsetDisabled={unsetDisabled}
+              error={dateError}
+            />
+          </BulkUpdateFormGroup>
 
-          <Form.Group controlId="performers">
-            <Form.Label>
-              <FormattedMessage id="performers" />
-            </Form.Label>
-            {renderMultiSelect("performers", performerIds)}
-          </Form.Group>
+          <BulkUpdateFormGroup name="photographer">
+            <BulkUpdateTextInput
+              value={updateInput.photographer}
+              valueChanged={(newValue) =>
+                setUpdateField({ photographer: newValue })
+              }
+              unsetDisabled={unsetDisabled}
+            />
+          </BulkUpdateFormGroup>
+          <BulkUpdateFormGroup name="studios" inline={false}>
+            <MultiSet
+              type="studios"
+              disabled={isUpdating}
+              onUpdate={(itemIDs) => {
+                setStudioIds((c) => ({ ...c, ids: itemIDs }));
+              }}
+              onSetMode={(newMode) => {
+                setStudioIds((c) => ({ ...c, mode: newMode }));
+              }}
+              ids={studioIds.ids ?? []}
+              existingIds={aggregateState.studioIds}
+              mode={studioIds.mode}
+              menuPortalTarget={document.body}
+            />
+          </BulkUpdateFormGroup>
 
-          <Form.Group controlId="tags">
-            <Form.Label>
-              <FormattedMessage id="tags" />
-            </Form.Label>
-            {renderMultiSelect("tags", tagIds)}
-          </Form.Group>
+          <BulkUpdateFormGroup name="performers" inline={false}>
+            <MultiSet
+              type={"performers"}
+              disabled={isUpdating}
+              onUpdate={(itemIDs) => {
+                setPerformerIds((c) => ({ ...c, ids: itemIDs }));
+              }}
+              onSetMode={(newMode) => {
+                setPerformerIds((c) => ({ ...c, mode: newMode }));
+              }}
+              ids={performerIds.ids ?? []}
+              existingIds={aggregateState.performerIds}
+              mode={performerIds.mode}
+              menuPortalTarget={document.body}
+            />
+          </BulkUpdateFormGroup>
+
+          <BulkUpdateFormGroup name="scenes" inline={false}>
+            <MultiSet
+              type={"scenes"}
+              disabled={isUpdating}
+              onUpdate={(itemIDs) => {
+                setSceneIds((c) => ({ ...c, ids: itemIDs }));
+              }}
+              onSetMode={(newMode) => {
+                setSceneIds((c) => ({ ...c, mode: newMode }));
+              }}
+              ids={sceneIds.ids ?? []}
+              existingIds={aggregateState.sceneIds}
+              mode={sceneIds.mode}
+              menuPortalTarget={document.body}
+            />
+          </BulkUpdateFormGroup>
+
+          <BulkUpdateFormGroup name="tags" inline={false}>
+            <MultiSet
+              type={"tags"}
+              disabled={isUpdating}
+              onUpdate={(itemIDs) => {
+                setTagIds((c) => ({ ...c, ids: itemIDs }));
+              }}
+              onSetMode={(newMode) => {
+                setTagIds((c) => ({ ...c, mode: newMode }));
+              }}
+              ids={tagIds.ids ?? []}
+              existingIds={aggregateState.tagIds}
+              mode={tagIds.mode}
+              menuPortalTarget={document.body}
+            />
+          </BulkUpdateFormGroup>
+
+          <BulkUpdateFormGroup name="details" inline={false}>
+            <BulkUpdateTextInput
+              value={updateInput.details}
+              valueChanged={(newValue) => setUpdateField({ details: newValue })}
+              unsetDisabled={unsetDisabled}
+              as="textarea"
+            />
+          </BulkUpdateFormGroup>
 
           <Form.Group controlId="organized">
-            <Form.Check
-              type="checkbox"
+            <IndeterminateCheckbox
               label={intl.formatMessage({ id: "organized" })}
-              checked={organized}
-              ref={checkboxRef}
-              onChange={() => cycleOrganized()}
+              setChecked={(checked) => setUpdateField({ organized: checked })}
+              checked={updateInput.organized ?? undefined}
             />
           </Form.Group>
-        </Form>
-      </ModalComponent>
+        </Form >
+      </ModalComponent >
     );
   }
 
-  return render();
+return render();
 };
