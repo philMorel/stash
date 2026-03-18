@@ -950,3 +950,7 @@ func (qb *GalleryStore) GetSceneIDs(ctx context.Context, id int) ([]int, error) 
 func (qb *GalleryStore) GetStudioIDs(ctx context.Context, id int) ([]int, error) {
 	return galleryRepository.studios.getIDs(ctx, id)
 }
+
+func (qb *GalleryStore) AddSceneIDs(ctx context.Context, galleryID int, sceneIDs []int) error {
+	return galleriesScenesTableMgr.insertJoins(ctx, galleryID, sceneIDs)
+}
