@@ -7,7 +7,7 @@ import React, {
   useLayoutEffect,
 } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { useHistory, Link, RouteComponentProps } from "react-router-dom";
+import { useHistory, RouteComponentProps } from "react-router-dom";
 import { Helmet } from "react-helmet";
 import * as GQL from "src/core/generated-graphql";
 import {
@@ -56,6 +56,7 @@ import { PatchComponent, PatchContainerComponent } from "src/patch";
 import { SceneMergeModal } from "../SceneMergeDialog";
 import { goBackOrReplace } from "src/utils/history";
 import { FormattedDate } from "src/components/Shared/Date";
+import { StudioLogo } from "src/components/Shared/StudioLogo";
 
 const SubmitStashBoxDraft = lazyComponent(
   () => import("src/components/Dialogs/SubmitDraft")
@@ -190,6 +191,7 @@ const ScenePage: React.FC<IProps> = PatchComponent("ScenePage", (props) => {
   const [updateScene] = useSceneUpdate();
   const [generateScreenshot] = useSceneGenerateScreenshot();
   const { configuration } = useConfigurationContext();
+  const { showStudioText } = configuration?.ui ?? {};
 
   const [showDraftModal, setShowDraftModal] = useState(false);
   const boxes = configuration?.general?.stashBoxes ?? [];
@@ -674,28 +676,12 @@ const ScenePage: React.FC<IProps> = PatchComponent("ScenePage", (props) => {
       >
         <div>
           <div className="scene-header-container">
-            {scene.studios && scene.studios.length > 0 && (
-              <h1 className="text-center scene-studio-image">
-                {scene.studios.map((studio) => (
-                  <Link
-                    key={studio.id}
-                    to={`/studios/${studio.id}`}
-                    className="studio-link"
-                  >
-                    <img
-                      src={studio.image_path ?? ""}
-                      alt={`${studio.name} logo`}
-                      className="studio-logo"
-                    />
-                  </Link>
-                ))}
-              </h1>
-            )}
-            <h3
-              className={cx("scene-header", {
-                "no-studio": !scene.studios || scene.studios.length === 0,
-              })}
-            >
+            <div className="studio-logos">
+              {scene.studios?.map((studio) => (
+                <StudioLogo key={studio.id} studio={studio} showText={showStudioText} />
+              ))}
+            </div>
+            <h3 className={cx("scene-header", { "no-studio": !scene.studios?.length })}>
               <TruncatedText lineCount={2} text={title} />
             </h3>
           </div>
