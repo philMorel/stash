@@ -425,7 +425,7 @@ func (qb *sceneFilterHandler) isMissingCriterionHandler(isMissing *string) crite
 				sceneRepository.galleries.leftJoin(f, "galleries_join", "scenes.id")
 				f.addWhere("galleries_join.scene_id IS NULL")
 			case "studio":
-				sceneRepository.studios.join(f, "studios_join", "scenes.id")
+				sceneRepository.studios.leftJoin(f, "studios_join", "scenes.id")
 				f.addWhere("studios_join.scene_id IS NULL")
 			case "movie", "group":
 				sceneRepository.groups.leftJoin(f, "groups_join", "scenes.id")
@@ -655,7 +655,7 @@ func (qb *sceneFilterHandler) performerTagsCriterionHandler(tags *models.Hierarc
 func (qb *sceneFilterHandler) phashDistanceCriterionHandler(phashDistance *models.PhashDistanceCriterionInput) criterionHandlerFunc {
 	return func(ctx context.Context, f *filterBuilder) {
 		if phashDistance != nil {
-			qb.addSceneFilesTable(f)
+			qb.addSceneFilesTable(f, joinTypeLeft)
 			f.addLeftJoin(fingerprintTable, "fingerprints_phash", "scenes_files.file_id = fingerprints_phash.file_id AND fingerprints_phash.type = 'phash'")
 
 			value, _ := utils.StringToPhash(phashDistance.Value)

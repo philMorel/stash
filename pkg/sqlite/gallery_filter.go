@@ -362,7 +362,7 @@ func (qb *galleryFilterHandler) missingCriterionHandler(isMissing *string) crite
 				f.addLeftJoin("scenes_galleries", "scenes_join", "scenes_join.gallery_id = galleries.id")
 				f.addWhere("scenes_join.gallery_id IS NULL")
 			case "studio":
-				galleryRepository.studios.join(f, "studios_join", "galleries.id")
+				galleryRepository.studios.leftJoin(f, "studios_join", "galleries.id")
 				f.addWhere("studios_join.gallery_id IS NULL")
 			case "performers":
 				galleryRepository.performers.leftJoin(f, "performers_join", "galleries.id")

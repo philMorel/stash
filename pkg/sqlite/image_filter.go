@@ -182,7 +182,7 @@ func (qb *imageFilterHandler) missingCriterionHandler(isMissing *string) criteri
 				imagesURLsTableMgr.leftJoin(f, "", "images.id")
 				f.addWhere("image_urls.url IS NULL")
 			case "studio":
-				imageRepository.studios.join(f, "studios_join", "images.id")
+				imageRepository.studios.leftJoin(f, "studios_join", "images.id")
 				f.addWhere("studios_join.image_id IS NULL")
 			case "performers":
 				imageRepository.performers.leftJoin(f, "performers_join", "images.id")
