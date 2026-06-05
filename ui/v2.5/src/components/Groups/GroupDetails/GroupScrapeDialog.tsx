@@ -32,8 +32,8 @@ interface IGroupScrapeDialogProps {
 
 export const GroupScrapeDialog: React.FC<IGroupScrapeDialogProps> = ({
   group,
-  groupStudios: groupStudios,
-  groupTags: groupTags,
+  groupStudios,
+  groupTags,
   scraped,
   onClose,
 }) => {
@@ -54,7 +54,7 @@ export const GroupScrapeDialog: React.FC<IGroupScrapeDialogProps> = ({
     new ScrapeResult<string>(
       TextUtils.secondsToTimestamp(group.duration || 0),
       // convert seconds to string if it's a number
-      scraped.duration && !isNaN(+scraped.duration)
+      scraped.duration && !Number.isNaN(Number(scraped.duration))
         ? TextUtils.secondsToTimestamp(parseInt(scraped.duration, 10))
         : scraped.duration
     )
@@ -120,7 +120,7 @@ export const GroupScrapeDialog: React.FC<IGroupScrapeDialogProps> = ({
   // don't show the dialog if nothing was scraped
   if (allFields.every((r) => !r.scraped) && newStudios.length === 0) {
     onClose();
-    return <></>;
+    return null;
   }
 
   function makeNewScrapedItem(): GQL.ScrapedGroup {

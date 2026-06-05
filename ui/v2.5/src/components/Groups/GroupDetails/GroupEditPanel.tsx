@@ -202,8 +202,8 @@ export const GroupEditPanel: React.FC<IGroupEditPanel> = ({
     if (state.studios?.length) {
       // Convert ScrapedStudio[] to Studio[] by mapping each item
       const studioItems: Studio[] = state.studios.map((s) => ({
-        id: s.stored_id || "",
-        name: s.name || "",
+        id: s.stored_id ?? "",
+        name: s.name ?? "",
         aliases: [],
       }));
       onSetStudios(studioItems);
@@ -255,7 +255,7 @@ export const GroupEditPanel: React.FC<IGroupEditPanel> = ({
 
     try {
       const result = await queryScrapeGroupURL(url);
-      if (!result.data || !result.data.scrapeGroupURL) {
+      if (!result.data?.scrapeGroupURL) {
         return;
       }
 

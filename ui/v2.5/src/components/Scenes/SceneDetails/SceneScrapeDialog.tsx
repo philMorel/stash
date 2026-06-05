@@ -193,7 +193,7 @@ export const SceneScrapeDialog: React.FC<ISceneScrapeDialogProps> = ({
     newStudios.length === 0
   ) {
     onClose();
-    return <></>;
+    return null;
   }
 
   function makeNewScrapedItem(): GQL.ScrapedSceneDataFragment {
