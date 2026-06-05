@@ -302,7 +302,7 @@ const _GalleryIDSelect: React.FC<
     async function loadObjectsByID(idsToLoad: string[]): Promise<Gallery[]> {
       const query = await queryFindGalleriesByIDForSelect(idsToLoad);
       const { galleries: loadedGalleries } = query.data.findGalleries;
-  
+
       return loadedGalleries;
     }
 
