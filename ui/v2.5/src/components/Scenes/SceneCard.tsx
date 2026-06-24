@@ -1,5 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import { Button, ButtonGroup, OverlayTrigger, Tooltip, Badge } from "react-bootstrap";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  Badge,
+  Button,
+  ButtonGroup,
+  OverlayTrigger,
+  Tooltip,
+} from "react-bootstrap";
 import { useHistory } from "react-router-dom";
 import cx from "classnames";
 import * as GQL from "src/core/generated-graphql";
@@ -46,62 +58,66 @@ interface IScenePreviewProps {
   disabled?: boolean;
 }
 
-export const ScenePreview: React.FC<IScenePreviewProps> = ({
-  image,
-  video,
-  isPortrait,
-  soundActive,
-  vttPath,
-  onScrubberClick,
-  disabled,
-  volume,
-}) => {
-  const videoEl = useRef<HTMLVideoElement>(null);
+export const ScenePreview: React.FC<IScenePreviewProps> = React.memo(
+  ({
+    image,
+    video,
+    isPortrait,
+    soundActive,
+    vttPath,
+    onScrubberClick,
+    disabled,
+    volume,
+  }) => {
+    const videoEl = useRef<HTMLVideoElement>(null);
 
-  useEffect(() => {
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.intersectionRatio > 0)
-          // Catch is necessary due to DOMException if user hovers before clicking on page
-          videoEl.current?.play()?.catch(() => {});
-        else videoEl.current?.pause();
+    useEffect(() => {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.intersectionRatio > 0)
+            // Catch is necessary due to DOMException if user hovers before clicking on page
+            videoEl.current?.play()?.catch(() => {});
+          else videoEl.current?.pause();
+        });
       });
-    });
 
-    if (videoEl.current) observer.observe(videoEl.current);
-  });
+      if (videoEl.current) observer.observe(videoEl.current);
 
-  useEffect(() => {
-    if (videoEl?.current?.volume)
-      videoEl.current.volume = soundActive ? (volume ?? 0) / 100 : 0;
-  }, [volume, soundActive]);
+      return () => observer.disconnect();
+    }, []);
 
-  return (
-    <div className={cx("scene-card-preview", { portrait: isPortrait })}>
-      <img
-        className="scene-card-preview-image"
-        loading="lazy"
-        src={image}
-        alt=""
-      />
-      <video
-        disableRemotePlayback
-        playsInline
-        muted={!soundActive}
-        className="scene-card-preview-video"
-        loop
-        preload="none"
-        ref={videoEl}
-        src={video}
-      />
-      <PreviewScrubber
-        vttPath={vttPath}
-        onClick={onScrubberClick}
-        disabled={disabled}
-      />
-    </div>
-  );
-};
+    useEffect(() => {
+      if (videoEl?.current?.volume)
+        videoEl.current.volume = soundActive ? (volume ?? 0) / 100 : 0;
+    }, [volume, soundActive]);
+
+    return (
+      <div className={cx("scene-card-preview", { portrait: isPortrait })}>
+        <img
+          className="scene-card-preview-image"
+          loading="lazy"
+          src={image}
+          alt=""
+        />
+        <video
+          disableRemotePlayback
+          playsInline
+          muted={!soundActive}
+          className="scene-card-preview-video"
+          loop
+          preload="none"
+          ref={videoEl}
+          src={video}
+        />
+        <PreviewScrubber
+          vttPath={vttPath}
+          onClick={onScrubberClick}
+          disabled={disabled}
+        />
+      </div>
+    );
+  }
+);
 
 interface ISceneCardProps {
   scene: GQL.SlimSceneDataFragment;
@@ -135,9 +151,8 @@ const Description: React.FC<{
   );
 };
 
-const SceneCardPopovers = PatchComponent(
-  "SceneCard.Popovers",
-  (props: ISceneCardProps) => {
+const SceneCardPopovers = React.memo(
+  PatchComponent("SceneCard.Popovers", (props: ISceneCardProps) => {
     const file = useMemo(
       () => (props.scene.files.length > 0 ? props.scene.files[0] : undefined),
       [props.scene]
@@ -324,12 +339,11 @@ const SceneCardPopovers = PatchComponent(
     }
 
     return <>{maybeRenderPopoverButtonGroup()}</>;
-  }
+  })
 );
 
-const SceneCardDetails = PatchComponent(
-  "SceneCard.Details",
-  (props: ISceneCardProps) => {
+const SceneCardDetails = React.memo(
+  PatchComponent("SceneCard.Details", (props: ISceneCardProps) => {
     return (
       <div className="scene-card__details">
         <span className="scene-card__date">{props.scene.date}</span>
@@ -343,23 +357,25 @@ const SceneCardDetails = PatchComponent(
         />
       </div>
     );
-  }
+  })
 );
 
-const SceneCardOverlays = PatchComponent(
-  "SceneCard.Overlays",
-  (props: ISceneCardProps) => {
-    return <StudiosOverlay studios={props.scene.studios} />;
-  }
+const SceneCardOverlays = React.memo(
+  PatchComponent("SceneCard.Overlays", (props: ISceneCardProps) => {
+    const ret = useMemo(() => {
+      return <StudiosOverlay studios={props.scene.studios} />;
+    }, [props.scene.studios]);
+
+    return ret;
+  })
 );
 
 interface ISceneSpecsOverlay {
   scene: GQL.SlimSceneDataFragment;
 }
 
-export const SceneSpecsOverlay: React.FC<ISceneSpecsOverlay> = PatchComponent(
-  "SceneCard.SceneSpecs",
-  ({ scene }) => {
+export const SceneSpecsOverlay: React.FC<ISceneSpecsOverlay> = React.memo(
+  PatchComponent("SceneCard.SceneSpecs", ({ scene }) => {
     const file = scene.files?.[0];
     if (!file) return null;
     return (
@@ -383,12 +399,11 @@ export const SceneSpecsOverlay: React.FC<ISceneSpecsOverlay> = PatchComponent(
         )}
       </div>
     );
-  }
+  })
 );
 
-const SceneCardImage = PatchComponent(
-  "SceneCard.Image",
-  (props: ISceneCardProps) => {
+const SceneCardImage = React.memo(
+  PatchComponent("SceneCard.Image", (props: ISceneCardProps) => {
     const history = useHistory();
     const { configuration } = useConfigurationContext();
     const cont = configuration?.interface.continuePlaylistDefault ?? false;
@@ -405,7 +420,7 @@ const SceneCardImage = PatchComponent(
         </div>
       );
     }
-    
+
     function maybeRenderDateOverlay() {
       // Only display date if scene has a date and tags are being displayed
       if (props.scene.date && props.shouldShowTags) {
@@ -418,18 +433,21 @@ const SceneCardImage = PatchComponent(
       return null;
     }
 
-    function onScrubberClick(timestamp: number) {
-      if (props.selecting) return;
-      const link = props.queue
-        ? props.queue.makeLink(props.scene.id, {
-            sceneIndex: props.index,
-            continue: cont,
-            start: timestamp,
-          })
-        : `/scenes/${props.scene.id}?t=${timestamp}`;
+    const onScrubberClick = useCallback(
+      (timestamp: number) => {
+        if (props.selecting) return;
+        const link = props.queue
+          ? props.queue.makeLink(props.scene.id, {
+              sceneIndex: props.index,
+              continue: cont,
+              start: timestamp,
+            })
+          : `/scenes/${props.scene.id}?t=${timestamp}`;
 
-      history.push(link);
-    }
+        history.push(link);
+      },
+      [props.selecting, props.queue, props.scene.id, props.index, cont, history]
+    );
 
     function isPortrait() {
       const width = file?.width ? file.width : 0;
@@ -455,17 +473,22 @@ const SceneCardImage = PatchComponent(
         {maybeRenderDateOverlay()}
       </>
     );
-  }
+  })
 );
 
 // Simple component to display tags
 const TagsContainer = PatchComponent(
   "TagsContainer",
-  ({ tags, performers, scene_markers, sceneId }: { 
-    tags: any[], 
-    performers?: any[],
-    scene_markers?: any[],
-    sceneId?: string
+  ({
+    tags,
+    performers,
+    scene_markers,
+    sceneId,
+  }: {
+    tags: any[];
+    performers?: any[];
+    scene_markers?: any[];
+    sceneId?: string;
   }) => {
     // Define tag type
     interface Tag {
@@ -483,10 +506,14 @@ const TagsContainer = PatchComponent(
       fromGroup?: string;
       [key: string]: any;
     }
-    
-    const [performerTags, setPerformerTags] = useState<{[key: string]: any[]}>({});
-    const [groupTags, setGroupTags] = useState<{[key: string]: { tags: any[], group: any }}>({});
-    
+
+    const [performerTags, setPerformerTags] = useState<{
+      [key: string]: any[];
+    }>({});
+    const [groupTags, setGroupTags] = useState<{
+      [key: string]: { tags: any[]; group: any };
+    }>({});
+
     // Function to fetch performer tags - memoized to prevent recreation on renders
     const fetchPerformerTags = useCallback(async (performerId: string) => {
       try {
@@ -494,14 +521,17 @@ const TagsContainer = PatchComponent(
           query: GQL.FindPerformerDocument,
           variables: { id: performerId },
         });
-        
+
         return result.data?.findPerformer?.tags || [];
       } catch (error) {
-        console.error(`Error fetching tags for performer ${performerId}:`, error);
+        console.error(
+          `Error fetching tags for performer ${performerId}:`,
+          error
+        );
         return [];
       }
     }, []);
-    
+
     // Function to fetch group tags
     const fetchGroupTags = useCallback(async (groupId: string) => {
       try {
@@ -509,42 +539,42 @@ const TagsContainer = PatchComponent(
           query: GQL.FindGroupDocument,
           variables: { id: groupId },
         });
-        
+
         return result.data?.findGroup?.tags || [];
       } catch (error) {
         console.error(`Error fetching tags for group ${groupId}:`, error);
         return [];
       }
     }, []);
-    
+
     // Fetch all performer tags once when component mounts or performers change
     useEffect(() => {
       if (!performers?.length) return;
-      
+
       const fetchAllPerformerTags = async () => {
-        const tagsMap: {[key: string]: any[]} = {};
-        
+        const tagsMap: { [key: string]: any[] } = {};
+
         // Create array of promises to fetch all performer tags in parallel
         const promises = performers.map(async (performer) => {
           if (!performer?.id) return;
-          
+
           const tags = await fetchPerformerTags(performer.id);
           tagsMap[performer.id] = tags;
         });
-        
+
         // Wait for all fetches to complete
         await Promise.all(promises);
         setPerformerTags(tagsMap);
       };
-      
+
       fetchAllPerformerTags();
     }, [performers, fetchPerformerTags]);
-    
+
     // Fetch all group tags when component mounts
     useEffect(() => {
       // Check if scene has any groups to fetch tags from
       if (!sceneId) return;
-      
+
       const fetchAllGroupTags = async () => {
         try {
           // First, get scene details to find groups
@@ -552,24 +582,24 @@ const TagsContainer = PatchComponent(
             query: GQL.FindSceneDocument,
             variables: { id: sceneId },
           });
-          
+
           const sceneGroups = sceneResult.data?.findScene?.groups || [];
-          
+
           if (!sceneGroups.length) return;
-          
-          const tagsMap: {[key: string]: { tags: any[], group: any }} = {};
-          
+
+          const tagsMap: { [key: string]: { tags: any[]; group: any } } = {};
+
           // Create array of promises to fetch all group tags in parallel
           const promises = sceneGroups.map(async (groupItem) => {
             if (!groupItem?.group?.id) return;
-            
+
             const tags = await fetchGroupTags(groupItem.group.id);
             tagsMap[groupItem.group.id] = {
               tags: tags,
-              group: groupItem.group
+              group: groupItem.group,
             };
           });
-          
+
           // Wait for all fetches to complete
           await Promise.all(promises);
           setGroupTags(tagsMap);
@@ -577,64 +607,64 @@ const TagsContainer = PatchComponent(
           console.error("Error fetching group tags:", error);
         }
       };
-      
+
       fetchAllGroupTags();
     }, [sceneId, fetchGroupTags]);
-    
+
     // Create array with combined tags from performers, scene and markers
     const combinedTags = useMemo<{
-      performerTags: Tag[],
-      sceneTags: Tag[],
-      markerTags: Tag[],
-      groupTags: Tag[]
+      performerTags: Tag[];
+      sceneTags: Tag[];
+      markerTags: Tag[];
+      groupTags: Tag[];
     }>(() => {
       // Use Sets to track IDs for faster duplicate checking
       const addedTagIds = new Set<string>();
-      
+
       const performerTagsResult: Tag[] = [];
       const sceneTagsResult: Tag[] = [];
       const markerTagsResult: Tag[] = [];
       const groupTagsResult: Tag[] = [];
-      
+
       // Add all performer tags
       if (performers?.length) {
-        performers.forEach(performer => {
+        performers.forEach((performer) => {
           if (!performer?.id) return;
-          
+
           // Add performer as a special tag
           performerTagsResult.push({
             id: `performer-${performer.id}`,
             name: performer.name,
             isPerformer: true,
-            performer
+            performer,
           });
-          
+
           // Add tags connected to the performer
           const pTags = performerTags[performer.id] || [];
-          pTags.forEach(tag => {
+          pTags.forEach((tag) => {
             if (tag?.id && !addedTagIds.has(tag.id)) {
               addedTagIds.add(tag.id);
               performerTagsResult.push({
                 ...tag,
-                fromPerformer: performer.name
+                fromPerformer: performer.name,
               });
             }
           });
         });
       }
-      
+
       // Add group tags (changed order: now before scene tags)
-      Object.values(groupTags).forEach(groupData => {
+      Object.values(groupTags).forEach((groupData) => {
         if (!groupData?.group?.id) return;
-        
+
         // Add group as a special tag
         groupTagsResult.push({
           id: `group-${groupData.group.id}`,
           name: groupData.group.name,
           isGroup: true,
-          group: groupData.group
+          group: groupData.group,
         });
-        
+
         // Add tags connected to the group
         const gTags = groupData.tags || [];
         gTags.forEach((tag: any) => {
@@ -642,25 +672,25 @@ const TagsContainer = PatchComponent(
             addedTagIds.add(tag.id);
             groupTagsResult.push({
               ...tag,
-              fromGroup: groupData.group.name
+              fromGroup: groupData.group.name,
             });
           }
         });
       });
-      
+
       // Add scene tags (excluding those already in performer tags or group tags)
       if (tags?.length) {
-        tags.forEach(tag => {
+        tags.forEach((tag) => {
           if (tag?.id && !addedTagIds.has(tag.id)) {
             addedTagIds.add(tag.id);
             sceneTagsResult.push(tag);
           }
         });
       }
-      
+
       // Add scene marker tags (excluding those already in performer or scene tags)
       if (scene_markers?.length) {
-        scene_markers.forEach(marker => {
+        scene_markers.forEach((marker) => {
           if (marker?.primary_tag) {
             // Add primary tag from marker if not already added
             const primaryTag = marker.primary_tag;
@@ -670,10 +700,10 @@ const TagsContainer = PatchComponent(
                 ...primaryTag,
                 isMarkerPrimary: true,
                 fromMarker: true,
-                seconds: marker.seconds
+                seconds: marker.seconds,
               });
             }
-            
+
             // Add tags from marker if not already added
             if (marker.tags?.length) {
               marker.tags.forEach((tag: { id: string; name: string }) => {
@@ -683,7 +713,7 @@ const TagsContainer = PatchComponent(
                     ...tag,
                     fromMarker: true,
                     isMarkerSub: true,
-                    seconds: marker.seconds
+                    seconds: marker.seconds,
                   });
                 }
               });
@@ -691,30 +721,30 @@ const TagsContainer = PatchComponent(
           }
         });
       }
-      
+
       return {
         performerTags: performerTagsResult,
         sceneTags: sceneTagsResult,
         markerTags: markerTagsResult,
-        groupTags: groupTagsResult
+        groupTags: groupTagsResult,
       };
     }, [tags, performers, performerTags, scene_markers, groupTags]);
-    
-    const hasAnyTags = 
-      combinedTags.performerTags.length > 0 || 
-      combinedTags.sceneTags.length > 0 || 
+
+    const hasAnyTags =
+      combinedTags.performerTags.length > 0 ||
+      combinedTags.sceneTags.length > 0 ||
       combinedTags.markerTags.length > 0 ||
       combinedTags.groupTags.length > 0;
-    
+
     if (!hasAnyTags) {
       return null;
     }
-    
+
     const renderTagRow = (tagList: Tag[], className?: string) => {
       if (!tagList?.length) return null;
-      
+
       return (
-        <div className={`scene-tags-row ${className || ''}`}>
+        <div className={`scene-tags-row ${className || ""}`}>
           {tagList.map((tag: Tag) => {
             // Performer tag case
             if (tag.isPerformer) {
@@ -734,12 +764,8 @@ const TagsContainer = PatchComponent(
               );
 
               return (
-                <Badge 
-                  key={tag.id}
-                  className="tag-item"
-                  variant="secondary"
-                >
-                  <HoverPopover 
+                <Badge key={tag.id} className="tag-item" variant="secondary">
+                  <HoverPopover
                     className="performer-tag-wrapper"
                     placement="bottom"
                     content={popoverContent}
@@ -751,7 +777,7 @@ const TagsContainer = PatchComponent(
                 </Badge>
               );
             }
-            
+
             // Group tag case
             if (tag.isGroup) {
               const popoverContent = (
@@ -770,32 +796,22 @@ const TagsContainer = PatchComponent(
               );
 
               return (
-                <Badge 
-                  key={tag.id}
-                  className="tag-item"
-                  variant="secondary"
-                >
-                  <HoverPopover 
+                <Badge key={tag.id} className="tag-item" variant="secondary">
+                  <HoverPopover
                     className="group-tag-wrapper"
                     placement="bottom"
                     content={popoverContent}
                   >
-                    <Link to={`/groups/${tag.group.id}`}>
-                      {tag.name}
-                    </Link>
+                    <Link to={`/groups/${tag.group.id}`}>{tag.name}</Link>
                   </HoverPopover>
                 </Badge>
               );
             }
-            
+
             // Tag from marker with timestamp link
             if (tag.fromMarker && tag.seconds !== undefined && sceneId) {
               return (
-                <Badge 
-                  key={tag.id}
-                  className="tag-item"
-                  variant="secondary"
-                >
+                <Badge key={tag.id} className="tag-item" variant="secondary">
                   <TagPopover id={tag.id} placement="top">
                     <Link to={`/scenes/${sceneId}?t=${tag.seconds}`}>
                       {tag.name}
@@ -804,35 +820,33 @@ const TagsContainer = PatchComponent(
                 </Badge>
               );
             }
-            
+
             // Regular tag
             return <TagLink key={tag.id} tag={tag} className="tag-item" />;
           })}
         </div>
       );
     };
-    
+
     return (
       <div className="scene-tags-container">
-        {renderTagRow(combinedTags.performerTags, 'performer-tags-row')}
-        {renderTagRow(combinedTags.groupTags, 'group-tags-row')}
-        {renderTagRow(combinedTags.sceneTags, 'scene-tags-row')}
-        {renderTagRow(combinedTags.markerTags, 'marker-tags-row')}
+        {renderTagRow(combinedTags.performerTags, "performer-tags-row")}
+        {renderTagRow(combinedTags.groupTags, "group-tags-row")}
+        {renderTagRow(combinedTags.sceneTags, "scene-tags-row")}
+        {renderTagRow(combinedTags.markerTags, "marker-tags-row")}
       </div>
     );
   }
 );
 
-export const SceneCard = PatchComponent(
-  "SceneCard",
-  (props: ISceneCardProps) => {
+export const SceneCard = React.memo(
+  PatchComponent("SceneCard", (props: ISceneCardProps) => {
     const { configuration } = useConfigurationContext();
 
     const file = useMemo(
       () => (props.scene.files.length > 0 ? props.scene.files[0] : undefined),
       [props.scene]
     );
-
 
     function zoomIndex() {
       if (!props.compact && props.zoomIndex !== undefined) {
@@ -862,26 +876,26 @@ export const SceneCard = PatchComponent(
     // Get card display settings
     const displayTitle = objectTitle(props.scene);
     const hasNoTitle = !props.scene.title;
-    const hasPerformers = props.scene.performers && props.scene.performers.length > 0;
+    const hasPerformers =
+      props.scene.performers && props.scene.performers.length > 0;
     const hasTags = props.scene.tags && props.scene.tags.length > 0;
-    const hasMarkers = props.scene.scene_markers && props.scene.scene_markers.length > 0;
-    const shouldShowTags = hasNoTitle &&
-                          (hasTags || hasPerformers || hasMarkers) &&
-                          configuration?.ui?.displayTagsInsteadOfFilenameWhenNoTitle === true;
+    const hasMarkers =
+      props.scene.scene_markers && props.scene.scene_markers.length > 0;
+    const shouldShowTags =
+      hasNoTitle &&
+      (hasTags || hasPerformers || hasMarkers) &&
+      configuration?.ui?.displayTagsInsteadOfFilenameWhenNoTitle === true;
 
     // Create CSS class based on conditions
-    const cardClass = cx(
-      'scene-card', 
-      zoomIndex(), 
-      filelessClass(), 
-      { 'has-tag-title': shouldShowTags }
-    );
+    const cardClass = cx("scene-card", zoomIndex(), filelessClass(), {
+      "has-tag-title": shouldShowTags,
+    });
 
     // Custom details section based on display settings
     const detailsContent = shouldShowTags ? (
       <>
-        <TagsContainer 
-          tags={props.scene.tags} 
+        <TagsContainer
+          tags={props.scene.tags}
           performers={props.scene.performers}
           scene_markers={props.scene.scene_markers}
           sceneId={props.scene.id}
@@ -925,5 +939,5 @@ export const SceneCard = PatchComponent(
         onSelectedChanged={props.onSelectedChanged}
       />
     );
-  }
+  })
 );
