@@ -83,24 +83,6 @@ func Test_imageQueryBuilder_Create(t *testing.T) {
 	}{
 		{
 			"full",
-<<<<<<< HEAD
-			models.Image{
-				Title:        title,
-				Code:         code,
-				Rating:       &rating,
-				Date:         &date,
-				Details:      details,
-				Photographer: photographer,
-				URLs:         models.NewRelatedStrings([]string{url}),
-				Organized:    true,
-				OCounter:     ocounter,
-				StudioIDs:    models.NewRelatedIDs([]int{studioIDs[studioIdxWithImage]}),
-				CreatedAt:    createdAt,
-				UpdatedAt:    updatedAt,
-				GalleryIDs:   models.NewRelatedIDs([]int{galleryIDs[galleryIdxWithImage]}),
-				TagIDs:       models.NewRelatedIDs([]int{tagIDs[tagIdx1WithDupName], tagIDs[tagIdx1WithImage]}),
-				PerformerIDs: models.NewRelatedIDs([]int{performerIDs[performerIdx1WithImage], performerIDs[performerIdx1WithDupName]}),
-=======
 			models.CreateImageInput{
 				Image: &models.Image{
 					Title:        title,
@@ -112,7 +94,7 @@ func Test_imageQueryBuilder_Create(t *testing.T) {
 					URLs:         models.NewRelatedStrings([]string{url}),
 					Organized:    true,
 					OCounter:     ocounter,
-					StudioID:     &studioIDs[studioIdxWithImage],
+					StudioIDs:    models.NewRelatedIDs([]int{studioIDs[studioIdxWithImage]}),
 					CreatedAt:    createdAt,
 					UpdatedAt:    updatedAt,
 					GalleryIDs:   models.NewRelatedIDs([]int{galleryIDs[galleryIdxWithImage]}),
@@ -120,35 +102,11 @@ func Test_imageQueryBuilder_Create(t *testing.T) {
 					PerformerIDs: models.NewRelatedIDs([]int{performerIDs[performerIdx1WithImage], performerIDs[performerIdx1WithDupName]}),
 				},
 				CustomFields: testCustomFields,
->>>>>>> 86abe7b2 (Backend support for image custom fields (#6598))
 			},
 			false,
 		},
 		{
 			"with file",
-<<<<<<< HEAD
-			models.Image{
-				Title:        title,
-				Code:         code,
-				Rating:       &rating,
-				Date:         &date,
-				Details:      details,
-				Photographer: photographer,
-				URLs:         models.NewRelatedStrings([]string{url}),
-				Organized:    true,
-				OCounter:     ocounter,
-				StudioIDs:    models.NewRelatedIDs([]int{studioIDs[studioIdxWithImage]}),
-				Files: models.NewRelatedFiles([]models.File{
-					imageFile.(*models.ImageFile),
-				}),
-				PrimaryFileID: &imageFile.Base().ID,
-				Path:          imageFile.Base().Path,
-				CreatedAt:     createdAt,
-				UpdatedAt:     updatedAt,
-				GalleryIDs:    models.NewRelatedIDs([]int{galleryIDs[galleryIdxWithImage]}),
-				TagIDs:        models.NewRelatedIDs([]int{tagIDs[tagIdx1WithDupName], tagIDs[tagIdx1WithImage]}),
-				PerformerIDs:  models.NewRelatedIDs([]int{performerIDs[performerIdx1WithImage], performerIDs[performerIdx1WithDupName]}),
-=======
 			models.CreateImageInput{
 				Image: &models.Image{
 					Title:        title,
@@ -160,7 +118,7 @@ func Test_imageQueryBuilder_Create(t *testing.T) {
 					URLs:         models.NewRelatedStrings([]string{url}),
 					Organized:    true,
 					OCounter:     ocounter,
-					StudioID:     &studioIDs[studioIdxWithImage],
+					StudioIDs:    models.NewRelatedIDs([]int{studioIDs[studioIdxWithImage]}),
 					Files: models.NewRelatedFiles([]models.File{
 						imageFile.(*models.ImageFile),
 					}),
@@ -172,21 +130,15 @@ func Test_imageQueryBuilder_Create(t *testing.T) {
 					TagIDs:        models.NewRelatedIDs([]int{tagIDs[tagIdx1WithImage], tagIDs[tagIdx1WithNothing]}),
 					PerformerIDs:  models.NewRelatedIDs([]int{performerIDs[performerIdx1WithImage], performerIDs[performerIdx1WithDupName]}),
 				},
->>>>>>> 86abe7b2 (Backend support for image custom fields (#6598))
 			},
 			false,
 		},
 		{
 			"invalid studio id",
-<<<<<<< HEAD
-			models.Image{
-				StudioIDs: models.NewRelatedIDs([]int{invalidID}),
-=======
 			models.CreateImageInput{
 				Image: &models.Image{
-					StudioID: &invalidID,
+					StudioIDs: models.NewRelatedIDs([]int{invalidID}),
 				},
->>>>>>> 86abe7b2 (Backend support for image custom fields (#6598))
 			},
 			true,
 		},
@@ -226,15 +178,16 @@ func Test_imageQueryBuilder_Create(t *testing.T) {
 			assert := assert.New(t)
 
 			var fileIDs []models.FileID
-			if tt.newObject.Files.Loaded() {
-				for _, f := range tt.newObject.Files.List() {
+			if tt.newObject.Image.Files.Loaded() {
+				for _, f := range tt.newObject.Image.Files.List() {
 					fileIDs = append(fileIDs, f.Base().ID)
 				}
 			}
 			s := *tt.newObject.Image
 			if err := qb.Create(ctx, &models.CreateImageInput{
-				Image:   &s,
-				FileIDs: fileIDs,
+				Image:        &s,
+				FileIDs:      fileIDs,
+				CustomFields: tt.newObject.CustomFields,
 			}); (err != nil) != tt.wantErr {
 				t.Errorf("imageQueryBuilder.Create() error = %v, wantErr = %v", err, tt.wantErr)
 			}
