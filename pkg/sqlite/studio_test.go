@@ -1953,7 +1953,7 @@ func TestStudioQueryCustomFields(t *testing.T) {
 // TODO Query
 
 func TestStudioOCountByStudioID(t *testing.T) {
-	withTxn(func(ctx context.Context) error {
+	runWithRollbackTxn(t, "counts", func(t *testing.T, ctx context.Context) {
 		// studioIdxWithTwoImages has images 13 and 14 with o_counter 1 and 2
 		count, err := db.Image.OCountByStudioID(ctx, studioIDs[studioIdxWithTwoImages], 0)
 		if err != nil {
@@ -1975,6 +1975,17 @@ func TestStudioOCountByStudioID(t *testing.T) {
 		}
 		assert.Equal(t, 0, count)
 
+		// recursive scene o_count uses the studios_scenes join table
+		_, err = db.Scene.AddO(ctx, sceneIDs[sceneIdxWithGrandChildStudio], nil)
+		if err != nil {
+			t.Errorf("Error adding scene o_count: %s", err.Error())
+		}
+		count, err = db.Scene.OCountByStudioID(ctx, studioIDs[studioIdxWithGrandParent], -1)
+		if err != nil {
+			t.Errorf("Error getting recursive scene o_count: %s", err.Error())
+		}
+		assert.Equal(t, 1, count)
+
 		// recursive should return same when no child studios have data
 		count, err = db.Image.OCountByStudioID(ctx, studioIDs[studioIdxWithGrandParent], -1)
 		if err != nil {
@@ -1982,7 +1993,6 @@ func TestStudioOCountByStudioID(t *testing.T) {
 		}
 		assert.Equal(t, 2, count)
 
-		return nil
 	})
 }
 

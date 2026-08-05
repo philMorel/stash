@@ -42,7 +42,6 @@ type imageRow struct {
 	Photographer  zero.String `db:"photographer"`
 	Organized     bool        `db:"organized"`
 	OCounter      int         `db:"o_counter"`
-	StudioID      null.Int    `db:"studio_id,omitempty"`
 	CreatedAt     Timestamp   `db:"created_at"`
 	UpdatedAt     Timestamp   `db:"updated_at"`
 }
@@ -799,7 +798,10 @@ func (qb *ImageStore) oCountByStudioIDRecursive(ctx context.Context, studioID in
 		WHERE ss.level < ? OR ? < 0
 	)
 	SELECT COALESCE(SUM(o_counter), 0) FROM images
-	WHERE images.studio_id IN (SELECT id FROM sub_studios)`
+	WHERE images.id IN (
+		SELECT image_id FROM studios_images
+		WHERE studio_id IN (SELECT id FROM sub_studios)
+	)`
 
 	rows, err := dbWrapper.QueryxContext(ctx, q, studioID, depth, depth)
 	if err != nil {

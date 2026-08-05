@@ -887,9 +887,11 @@ func (qb *SceneStore) oCountByStudioIDRecursive(ctx context.Context, studioID in
 		INNER JOIN sub_studios ss ON s.parent_id = ss.id
 		WHERE ss.level < ? OR ? < 0
 	)
-	SELECT COUNT(*) FROM scenes
-	INNER JOIN scenes_o_dates ON scenes.id = scenes_o_dates.scene_id
-	WHERE scenes.studio_id IN (SELECT id FROM sub_studios)`
+	SELECT COUNT(*) FROM scenes_o_dates
+	WHERE scenes_o_dates.scene_id IN (
+		SELECT scene_id FROM studios_scenes
+		WHERE studio_id IN (SELECT id FROM sub_studios)
+	)`
 
 	rows, err := dbWrapper.QueryxContext(ctx, q, studioID, depth, depth)
 	if err != nil {

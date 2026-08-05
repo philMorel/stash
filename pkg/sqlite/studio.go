@@ -663,11 +663,11 @@ func (qb *StudioStore) sortByLatestScene(direction string) string {
 
 func (qb *StudioStore) sortByPerformerCount(direction string) string {
 	return fmt.Sprintf(` ORDER BY (
-		SELECT COUNT(DISTINCT %[2]s.performer_id)
-		FROM %[4]s
-		INNER JOIN %[2]s ON %[2]s.scene_id = %[4]s.id
-		WHERE %[4]s.%[3]s = %[1]s.id
-	) %[5]s`, studioTable, performersScenesTable, studioIDColumn, sceneTable, getSortDirection(direction))
+		SELECT COUNT(DISTINCT %[3]s.performer_id)
+		FROM %[2]s
+		INNER JOIN %[3]s ON %[3]s.scene_id = %[2]s.scene_id
+		WHERE %[2]s.%[4]s = %[1]s.id
+	) %[5]s`, studioTable, studiosScenesTable, performersScenesTable, studioIDColumn, getSortDirection(direction))
 }
 
 func (qb *StudioStore) sortByPerformerCountAll(direction string) string {
@@ -678,24 +678,27 @@ func (qb *StudioStore) sortByPerformerCountAll(direction string) string {
 			SELECT s.id FROM %[1]s s
 			INNER JOIN sub_studios ss ON s.parent_id = ss.id
 		)
-		SELECT COUNT(DISTINCT %[2]s.performer_id)
+		SELECT COUNT(DISTINCT %[3]s.performer_id)
 		FROM sub_studios ss
-		INNER JOIN %[4]s sc ON sc.%[3]s = ss.id
-		INNER JOIN %[2]s ON %[2]s.scene_id = sc.id
-	) %[5]s`, studioTable, performersScenesTable, studioIDColumn, sceneTable, getSortDirection(direction))
+		INNER JOIN %[2]s ON %[2]s.%[4]s = ss.id
+		INNER JOIN %[3]s ON %[3]s.scene_id = %[2]s.scene_id
+	) %[5]s`, studioTable, studiosScenesTable, performersScenesTable, studioIDColumn, getSortDirection(direction))
 }
 
 func (qb *StudioStore) sortByOCounter(direction string) string {
 	return fmt.Sprintf(` ORDER BY (
 		SELECT COALESCE((
 			SELECT COUNT(*) FROM %[3]s
-			INNER JOIN %[4]s ON %[3]s.id = %[4]s.scene_id
-			WHERE %[3]s.%[2]s = %[1]s.id
+			WHERE %[3]s.scene_id IN (
+				SELECT scene_id FROM %[2]s WHERE %[2]s.%[6]s = %[1]s.id
+			)
 		), 0) + COALESCE((
 			SELECT SUM(o_counter) FROM %[5]s
-			WHERE %[5]s.%[2]s = %[1]s.id
+			WHERE %[5]s.id IN (
+				SELECT image_id FROM %[4]s WHERE %[4]s.%[6]s = %[1]s.id
+			)
 		), 0)
-	) %[6]s`, studioTable, studioIDColumn, sceneTable, scenesODatesTable, imageTable, getSortDirection(direction))
+	) %[7]s`, studioTable, studiosScenesTable, scenesODatesTable, studiosImagesTable, imageTable, studioIDColumn, getSortDirection(direction))
 }
 
 func (qb *StudioStore) sortByOCounterAll(direction string) string {
@@ -708,13 +711,18 @@ func (qb *StudioStore) sortByOCounterAll(direction string) string {
 		)
 		SELECT COALESCE((
 			SELECT COUNT(*) FROM %[3]s
-			INNER JOIN %[4]s ON %[3]s.id = %[4]s.scene_id
-			WHERE %[3]s.%[2]s IN (SELECT id FROM sub_studios)
+			WHERE %[3]s.scene_id IN (
+				SELECT scene_id FROM %[2]s
+				WHERE %[2]s.%[6]s IN (SELECT id FROM sub_studios)
+			)
 		), 0) + COALESCE((
 			SELECT SUM(o_counter) FROM %[5]s
-			WHERE %[5]s.%[2]s IN (SELECT id FROM sub_studios)
+			WHERE %[5]s.id IN (
+				SELECT image_id FROM %[4]s
+				WHERE %[4]s.%[6]s IN (SELECT id FROM sub_studios)
+			)
 		), 0)
-	) %[6]s`, studioTable, studioIDColumn, sceneTable, scenesODatesTable, imageTable, getSortDirection(direction))
+	) %[7]s`, studioTable, studiosScenesTable, scenesODatesTable, studiosImagesTable, imageTable, studioIDColumn, getSortDirection(direction))
 }
 
 var studioSortOptions = sortOptions{
