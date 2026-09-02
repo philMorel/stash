@@ -1197,8 +1197,9 @@ func makeScene(i int) *models.Scene {
 		URLs: models.NewRelatedStrings([]string{
 			getSceneEmptyString(i, urlField),
 		}),
-		Rating: getIntPtr(rating),
-		Date:   getObjectDate(i),
+		Rating:         getIntPtr(rating),
+		Date:           getObjectDate(i),
+		ProductionDate: getObjectDate(i),
 		StudioIDs: models.NewRelatedIDs(func() []int {
 			if studioID == nil {
 				return []int{}

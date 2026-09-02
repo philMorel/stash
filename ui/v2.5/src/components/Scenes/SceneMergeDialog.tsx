@@ -7,6 +7,7 @@ import { GallerySelect } from "../Shared/Select";
 import * as FormUtils from "src/utils/form";
 import ImageUtils from "src/utils/image";
 import TextUtils from "src/utils/text";
+import { sceneAgeFromDate } from "src/utils/scene";
 import {
   mutateSceneMerge,
   queryFindFullScenesByID,
@@ -87,6 +88,9 @@ const SceneMergeDetails: React.FC<ISceneMergeDetailsProps> = ({
   );
   const [date, setDate] = useState<ScrapeResult<string>>(
     new ScrapeResult<string>(dest.date)
+  );
+  const [productionDate, setProductionDate] = useState<ScrapeResult<string>>(
+    new ScrapeResult<string>(dest.production_date)
   );
 
   const [rating, setRating] = useState(
@@ -217,6 +221,13 @@ const SceneMergeDetails: React.FC<ISceneMergeDetailsProps> = ({
     setURL(new ScrapeResult(dest.urls, uniq(all.flatMap((s) => s.urls))));
     setDate(
       new ScrapeResult(dest.date, sources.find((s) => s.date)?.date, !dest.date)
+    );
+    setProductionDate(
+      new ScrapeResult(
+        dest.production_date,
+        sources.find((s) => s.production_date)?.production_date,
+        !dest.production_date
+      )
     );
 
     setStudios(
@@ -356,6 +367,7 @@ const SceneMergeDetails: React.FC<ISceneMergeDetailsProps> = ({
         code,
         url,
         date,
+        productionDate,
         rating,
         oCounter,
         galleries,
@@ -374,6 +386,7 @@ const SceneMergeDetails: React.FC<ISceneMergeDetailsProps> = ({
     code,
     url,
     date,
+    productionDate,
     rating,
     oCounter,
     galleries,
@@ -434,6 +447,13 @@ const SceneMergeDetails: React.FC<ISceneMergeDetailsProps> = ({
           placeholder="YYYY-MM-DD"
           result={date}
           onChange={(value) => setDate(value)}
+        />
+        <ScrapedInputGroupRow
+          field="production_date"
+          title={intl.formatMessage({ id: "production_date" })}
+          placeholder="YYYY-MM-DD"
+          result={productionDate}
+          onChange={(value) => setProductionDate(value)}
         />
         <ScrapeDialogRow
           field="rating"
@@ -546,7 +566,10 @@ const SceneMergeDetails: React.FC<ISceneMergeDetailsProps> = ({
           title={intl.formatMessage({ id: "performers" })}
           result={performers}
           onChange={(value) => setPerformers(value)}
-          ageFromDate={date.useNewValue ? date.newValue : date.originalValue}
+          ageFromDate={sceneAgeFromDate(
+            productionDate.currentValue(),
+            date.currentValue()
+          )}
         />
         <ScrapedGroupsRow
           field="groups"
@@ -639,6 +662,7 @@ const SceneMergeDetails: React.FC<ISceneMergeDetailsProps> = ({
         code: code.getNewValue(),
         urls: url.getNewValue(),
         date: date.getNewValue(),
+        production_date: productionDate.getNewValue(),
         rating100: rating.getNewValue(),
         o_counter: oCounter.getNewValue(),
         play_count: playCount.getNewValue(),

@@ -57,6 +57,10 @@ func (r *mutationResolver) SceneCreate(ctx context.Context, input models.SceneCr
 	if err != nil {
 		return nil, fmt.Errorf("converting date: %w", err)
 	}
+	newScene.ProductionDate, err = translator.datePtr(input.ProductionDate)
+	if err != nil {
+		return nil, fmt.Errorf("converting production date: %w", err)
+	}
 	newScene.StudioIDs, err = translator.relatedIds(input.StudioIds)
 	if err != nil {
 		return nil, fmt.Errorf("converting studio ids: %w", err)
@@ -206,6 +210,10 @@ func scenePartialFromInput(input models.SceneUpdateInput, translator changesetTr
 	updatedScene.Date, err = translator.optionalDate(input.Date, "date")
 	if err != nil {
 		return nil, fmt.Errorf("converting date: %w", err)
+	}
+	updatedScene.ProductionDate, err = translator.optionalDate(input.ProductionDate, "production_date")
+	if err != nil {
+		return nil, fmt.Errorf("converting production date: %w", err)
 	}
 	updatedScene.StudioIDs, err = translator.updateIds(input.StudioIds, "studio_ids")
 	if err != nil {
@@ -404,6 +412,10 @@ func (r *mutationResolver) BulkSceneUpdate(ctx context.Context, input BulkSceneU
 	updatedScene.Date, err = translator.optionalDate(input.Date, "date")
 	if err != nil {
 		return nil, fmt.Errorf("converting date: %w", err)
+	}
+	updatedScene.ProductionDate, err = translator.optionalDate(input.ProductionDate, "production_date")
+	if err != nil {
+		return nil, fmt.Errorf("converting production date: %w", err)
 	}
 	updatedScene.StudioIDs, err = translator.updateIdsBulk(input.StudioIds, "studio_ids")
 	if err != nil {
