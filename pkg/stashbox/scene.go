@@ -191,7 +191,7 @@ func (c Client) sceneFragmentToScrapedScene(ctx context.Context, s *graphql.Scen
 	}
 
 	if s.Studio != nil {
-		ss.Studio = studioFragmentToScrapedStudio(*s.Studio)
+		ss.Studios = append(ss.Studios, studioFragmentToScrapedStudio(*s.Studio))
 	}
 
 	for _, p := range s.Performers {
