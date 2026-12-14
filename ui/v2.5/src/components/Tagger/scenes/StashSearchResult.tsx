@@ -34,6 +34,7 @@ import { useInitialState } from "src/hooks/state";
 import { ExternalLink } from "src/components/Shared/ExternalLink";
 import { compareScenesForSort } from "./utils";
 import { StashIDPill } from "src/components/Shared/StashID";
+import { sceneLockableFields } from "src/components/Scenes/lockableFields";
 
 const getDurationIcon = (matchPercentage: number) => {
   if (matchPercentage > 65)
@@ -311,9 +312,16 @@ const StashSearchResult: React.FC<IStashSearchResultProps> = ({
     return [...new Set([...sceneStudios, ...stashStudios])];
   }, [stashScene, scene]);
 
+  // locked fields are never changed by the tagger
+  const lockedFields = useMemo(
+    () =>
+      stashScene.locked_fields.map((f) => sceneLockableFields[f].taggerName),
+    [stashScene.locked_fields]
+  );
+
   const [loading, setLoading] = useState(false);
   const [excludedFields, setExcludedFields] = useState<Record<string, boolean>>(
-    {}
+    () => Object.fromEntries(lockedFields.map((f) => [f, true]))
   );
   const [tagIDs, setTagIDs, setInitialTagIDs] = useInitialState<string[]>(
     getInitialTags()
@@ -361,9 +369,9 @@ const StashSearchResult: React.FC<IStashSearchResultProps> = ({
     });
 
   async function handleSave() {
-    const excludedFieldList = Object.keys(excludedFields).filter(
-      (f) => excludedFields[f]
-    );
+    const excludedFieldList = Object.keys(excludedFields)
+      .filter((f) => excludedFields[f])
+      .concat(lockedFields);
 
     function resolveField<T>(field: string, stashField: T, remoteField: T) {
       // #2452 - don't overwrite fields that are already set if the remote field is empty
@@ -407,11 +415,19 @@ const StashSearchResult: React.FC<IStashSearchResultProps> = ({
         scene.production_date
       ),
       performer_ids: uniq(
-        stashScene.performers.map((p) => p.id).concat(filteredPerformerIDs)
+        stashScene.performers
+          .map((p) => p.id)
+          .concat(
+            lockedFields.includes("performers") ? [] : filteredPerformerIDs
+          )
       ),
-      studio_ids: studioIDs,
+      studio_ids: lockedFields.includes("studio")
+        ? stashScene.studios.map((s) => s.id)
+        : studioIDs,
       cover_image: resolveField("cover_image", undefined, imgData),
-      tag_ids: tagIDs,
+      tag_ids: lockedFields.includes("tags")
+        ? stashScene.tags.map((t) => t.id)
+        : tagIDs,
       stash_ids: stashScene.stash_ids ?? [],
       code: resolveField("code", stashScene.code, scene.code),
       director: resolveField("director", stashScene.director, scene.director),
@@ -764,8 +780,14 @@ const StashSearchResult: React.FC<IStashSearchResultProps> = ({
     }
   };
 
+  // locked studio, performers and tags are hidden, so that missing objects
+  // are not offered for creation or linking
   const maybeRenderStudioField = () => {
-    if (scene.studios && scene.studios.length > 0) {
+    if (
+      scene.studios &&
+      scene.studios.length > 0 &&
+      !lockedFields.includes("studio")
+    ) {
       return (
         <div className="mt-2">
           {scene.studios.map((studio, studioIndex) => (
@@ -853,7 +875,7 @@ const StashSearchResult: React.FC<IStashSearchResultProps> = ({
   );
 
   function maybeRenderTagsField() {
-    if (!config.setTags) return;
+    if (!config.setTags || lockedFields.includes("tags")) return;
 
     const createTags = scene.tags?.filter((t) => !t.stored_id);
 
@@ -950,7 +972,7 @@ const StashSearchResult: React.FC<IStashSearchResultProps> = ({
       {isActive && (
         <div className="col-lg-6">
           {maybeRenderStudioField()}
-          {renderPerformerField()}
+          {!lockedFields.includes("performers") && renderPerformerField()}
           {maybeRenderTagsField()}
 
           <div className="row no-gutters mt-2 align-items-center justify-content-end">
