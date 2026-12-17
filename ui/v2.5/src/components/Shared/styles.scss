@@ -1263,19 +1263,25 @@ input[type="range"].double-range-slider-max {
 }
 
 .studio-logo .studio-name {
+  align-items: center;
   color: $text-color;
+  display: inline-flex;
   font-size: 1.5rem;
   font-weight: 500;
+  gap: 0.35rem;
   margin-top: 0.5rem;
   text-align: center;
 }
 
 .studio-logos {
+  align-items: center;
   display: flex;
   flex-wrap: wrap;
+  gap: 0.5rem 1rem;
   justify-content: center;
 
   h1.studio-logo {
+    line-height: 1.2;
     margin: 0;
   }
 }
